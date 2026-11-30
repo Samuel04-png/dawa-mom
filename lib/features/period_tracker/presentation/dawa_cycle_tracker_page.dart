@@ -19,16 +19,21 @@ import '/features/feedback/dawa_success_feedback.dart';
 import '/features/profile/data/health_profile_repository.dart';
 import '/features/period_tracker/presentation/dawa_daily_check_in_sheet.dart';
 import '/features/pregnancy/presentation/dawa_pregnancy_journey_overview.dart';
+import '/features/child_health/data/child_health_repository.dart';
+import '/features/child_health/presentation/dawa_baby_overview.dart';
+import '/features/child_health/presentation/dawa_record_birth_sheet.dart';
 
 class DawaCycleTrackerPage extends StatefulWidget {
   const DawaCycleTrackerPage({
     super.key,
     this.service,
     this.profileRepository,
+    this.childRepository,
   });
 
   final PeriodTrackerService? service;
   final HealthProfileRepository? profileRepository;
+  final ChildHealthRepository? childRepository;
 
   @override
   State<DawaCycleTrackerPage> createState() => _DawaCycleTrackerPageState();
@@ -37,10 +42,16 @@ class DawaCycleTrackerPage extends StatefulWidget {
 class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   late final PeriodTrackerService _service;
   late final HealthProfileRepository _profiles;
+  ChildHealthRepository? _childHealthRepository;
+
+  /// Created lazily so the cycle view never depends on child records.
+  ChildHealthRepository get _childHealth =>
+      _childHealthRepository ??= ChildHealthRepository();
   late Future<_CyclePageData> _data;
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
-  bool _pregnancyTab = false;
+  /// The mode chosen by the user; null follows the life stage default.
+  _TrackMode? _selectedMode;
   bool _periodActionBusy = false;
   _TrackerRoutineFeedback? _routineFeedback;
   Timer? _feedbackTimer;
@@ -50,8 +61,10 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
     super.initState();
     _service = widget.service ?? PeriodTrackerService();
     _profiles = widget.profileRepository ?? HealthProfileRepository();
+    _childHealthRepository = widget.childRepository;
     PeriodTrackerService.changes.addListener(_onChanged);
     HealthProfileRepository.changes.addListener(_onChanged);
+    ChildHealthRepository.changes.addListener(_onChanged);
     _data = _load();
   }
 
@@ -59,6 +72,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   void dispose() {
     PeriodTrackerService.changes.removeListener(_onChanged);
     HealthProfileRepository.changes.removeListener(_onChanged);
+    ChildHealthRepository.changes.removeListener(_onChanged);
     _feedbackTimer?.cancel();
     super.dispose();
   }
@@ -86,6 +100,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
       _service.loadUserSettings(),
       _service.loadPeriodHistory(),
       _profiles.load(),
+      _loadChildren(),
     ]);
     final settings = results[0] as Map<String, dynamic>?;
     final history = results[1] as List<PeriodRecord>;
@@ -93,6 +108,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
       settings: settings,
       history: history,
       profile: results[2] as HealthProfileSnapshot,
+      children: results[3] as ChildHealthSnapshot?,
       summary: PeriodCycleSummary.derive(
         now: DateTime.now(),
         settings: settings,
@@ -100,6 +116,36 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
       ),
     );
     return data;
+  }
+
+  /// Child records are optional for the cycle view: a failure only affects the
+  /// Baby mode, which then shows its own retry state.
+  Future<ChildHealthSnapshot?> _loadChildren() async {
+    try {
+      return await _childHealth.load();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  _TrackMode _defaultMode(_CyclePageData data) {
+    final today = DateTime.now();
+    if (data.profile.isPostnatal &&
+        (data.children?.activeChildren(today).isNotEmpty ?? true)) {
+      return _TrackMode.baby;
+    }
+    return _TrackMode.cycle;
+  }
+
+  List<_TrackMode> _availableModes(_CyclePageData data) {
+    final showBaby = data.profile.isPostnatal ||
+        data.profile.pregnancyStatus == 'pregnant' ||
+        (data.children?.hasChildren ?? false);
+    return [
+      _TrackMode.cycle,
+      _TrackMode.pregnancy,
+      if (showBaby) _TrackMode.baby,
+    ];
   }
 
   Future<void> _refresh({bool preserveCurrentOnFailure = false}) async {
@@ -537,6 +583,10 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
 
   Widget _buildContent(BuildContext context, _CyclePageData data) {
     final summary = data.summary;
+    final modes = _availableModes(data);
+    final mode = modes.contains(_selectedMode)
+        ? _selectedMode!
+        : _defaultMode(data);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -559,12 +609,48 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
         ],
         const SizedBox(height: DawaSpacing.xs),
         _TrackerModeSelector(
-          pregnancySelected: _pregnancyTab,
-          onChanged: (value) => setState(() => _pregnancyTab = value),
+          modes: modes,
+          selected: mode,
+          onChanged: (value) => setState(() => _selectedMode = value),
         ),
         const SizedBox(height: DawaSpacing.md),
-        if (_pregnancyTab) ...[
+        if (mode == _TrackMode.baby) ...[
+          if (data.children == null)
+            DawaErrorState(
+              title: 'Your baby’s records could not be loaded',
+              message: 'Check your connection and try again.',
+              onRetry: _refresh,
+            )
+          else
+            DawaBabyOverview(
+              snapshot: data.children!,
+              repository: _childHealth,
+            ),
+        ] else if (mode == _TrackMode.pregnancy) ...[
           DawaPregnancyJourneyOverview(profile: data.profile),
+          if (data.profile.pregnancyStatus == 'pregnant') ...[
+            const SizedBox(height: DawaSpacing.sm),
+            DawaCard(
+              padding: EdgeInsets.zero,
+              child: DawaActionRow(
+                key: const ValueKey('pregnancy-baby-arrived'),
+                icon: Icons.child_care_rounded,
+                color: DawaColors.orange,
+                title: 'Baby has arrived?',
+                subtitle:
+                    'Add birth details to start your baby’s vaccination card',
+                onTap: () async {
+                  final id = await showDawaRecordBirthSheet(
+                    context,
+                    repository: _childHealth,
+                  );
+                  if (id != null && mounted) {
+                    setState(() => _selectedMode = _TrackMode.baby);
+                  }
+                },
+              ),
+            ),
+          ],
         ] else ...[
           if (!summary.isConfigured) ...[
             DawaCard(
@@ -1331,30 +1417,41 @@ class _CycleRingPainter extends CustomPainter {
       phaseColor != oldDelegate.phaseColor;
 }
 
+enum _TrackMode { cycle, pregnancy, baby }
+
 class _TrackerModeSelector extends StatelessWidget {
   const _TrackerModeSelector({
-    required this.pregnancySelected,
+    required this.modes,
+    required this.selected,
     required this.onChanged,
   });
 
-  final bool pregnancySelected;
-  final ValueChanged<bool> onChanged;
+  final List<_TrackMode> modes;
+  final _TrackMode selected;
+  final ValueChanged<_TrackMode> onChanged;
+
+  static DawaSegmentedItem _item(_TrackMode mode) => switch (mode) {
+        _TrackMode.cycle =>
+          const DawaSegmentedItem(label: 'Cycle', icon: Icons.sync_rounded),
+        _TrackMode.pregnancy => const DawaSegmentedItem(
+            label: 'Pregnancy',
+            icon: Icons.pregnant_woman_rounded,
+          ),
+        _TrackMode.baby => const DawaSegmentedItem(
+            label: 'Baby',
+            icon: Icons.child_care_rounded,
+          ),
+      };
 
   @override
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: 520),
           child: DawaSegmentedControl(
             keyPrefix: 'track-mode',
-            selectedIndex: pregnancySelected ? 1 : 0,
-            onSelected: (index) => onChanged(index == 1),
-            items: const [
-              DawaSegmentedItem(label: 'Cycle', icon: Icons.sync_rounded),
-              DawaSegmentedItem(
-                label: 'Pregnancy',
-                icon: Icons.pregnant_woman_rounded,
-              ),
-            ],
+            selectedIndex: modes.indexOf(selected),
+            onSelected: (index) => onChanged(modes[index]),
+            items: [for (final mode in modes) _item(mode)],
           ),
         ),
       );
@@ -1721,12 +1818,16 @@ class _CyclePageData {
     required this.history,
     required this.profile,
     required this.summary,
+    this.children,
   });
 
   final Map<String, dynamic>? settings;
   final List<PeriodRecord> history;
   final HealthProfileSnapshot profile;
   final PeriodCycleSummary summary;
+
+  /// Null when child records could not be loaded.
+  final ChildHealthSnapshot? children;
 }
 
 class _TrackerRoutineFeedback {

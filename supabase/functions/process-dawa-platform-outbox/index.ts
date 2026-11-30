@@ -8,11 +8,13 @@ import { corsHeaders } from '../_shared/cors.ts';
 /** Deliberately retryable forever so unconfigured risk-alert delivery never permanently drops an alert. */
 const RISK_ALERT_ENDPOINT_NOT_CONFIGURED = 'RISK_ALERT_ENDPOINT_NOT_CONFIGURED';
 const CARE_ITEM_ENDPOINT_NOT_CONFIGURED = 'CARE_ITEM_ENDPOINT_NOT_CONFIGURED';
+const CHILD_ENDPOINT_NOT_CONFIGURED = 'CHILD_ENDPOINT_NOT_CONFIGURED';
 
 type JsonRecord = Record<string, unknown>;
 type SupabaseAdmin = SupabaseClient<any, 'public', any>;
 type RiskAlertEventType = 'risk_alert.upsert' | 'risk_alert.archived';
 type CareItemEventType = 'care_item.upsert' | 'care_item.archived';
+type ChildEventType = 'child.upsert' | 'child.archived';
 type OutboxJob = {
   id: string;
   event_id: string;
@@ -22,8 +24,9 @@ type OutboxJob = {
     | 'appointment.created'
     | 'appointment.cancelled'
     | RiskAlertEventType
-    | CareItemEventType;
-  aggregate_type: 'mother' | 'appointment' | 'risk_alert' | 'care_item';
+    | CareItemEventType
+    | ChildEventType;
+  aggregate_type: 'mother' | 'appointment' | 'risk_alert' | 'care_item' | 'child';
   aggregate_id: string;
   payload: JsonRecord;
   attempt_count: number;
@@ -56,6 +59,9 @@ Deno.serve(async (req) => {
   // Care-plan sync is optional for the same rollout reason. Missing endpoint
   // configuration holds only care-item events; it never blocks appointments.
   const careItemUrl = Deno.env.get('DAWA_CLINICIAN_CARE_ITEM_URL');
+  // Postnatal child sync is optional for the same reason: a missing endpoint
+  // holds only child events.
+  const childUrl = Deno.env.get('DAWA_CLINICIAN_CHILD_URL');
   if (!supabaseUrl || !serviceRoleKey || !syncSecret || !patientUrl || !appointmentUrl) {
     return response({ error: 'Integration worker is not configured.' }, 500);
   }
@@ -103,6 +109,7 @@ Deno.serve(async (req) => {
         appointmentUrl,
         riskAlertUrl,
         careItemUrl,
+        childUrl,
       );
     } catch {
       result = {
@@ -116,7 +123,8 @@ Deno.serve(async (req) => {
     // A missing risk-alert endpoint is a configuration gap rather than a data
     // problem, so the event stays queued instead of being permanently failed.
     const configurationGap = result.errorCode === RISK_ALERT_ENDPOINT_NOT_CONFIGURED ||
-      result.errorCode === CARE_ITEM_ENDPOINT_NOT_CONFIGURED;
+      result.errorCode === CARE_ITEM_ENDPOINT_NOT_CONFIGURED ||
+      result.errorCode === CHILD_ENDPOINT_NOT_CONFIGURED;
     const permanent = !result.success && !configurationGap &&
       (!result.retryable || job.attempt_count >= 8);
     const retryAt = result.success || permanent
@@ -161,7 +169,11 @@ async function deliverJob(
   appointmentUrl: string,
   riskAlertUrl: string | undefined,
   careItemUrl: string | undefined,
+  childUrl: string | undefined,
 ): Promise<DeliveryResult> {
+  if (job.event_type === 'child.upsert' || job.event_type === 'child.archived') {
+    return deliverChildJob(supabase, job, syncSecret, childUrl);
+  }
   if (job.event_type === 'risk_alert.upsert' || job.event_type === 'risk_alert.archived') {
     return deliverRiskAlertJob(job, syncSecret, riskAlertUrl);
   }
@@ -412,6 +424,86 @@ async function deliverCareItemJob(
       upstream.status === 429 || upstream.status >= 500 ||
       upstreamCode === 'PATIENT_NOT_SYNCED' ||
       upstreamCode === 'APPOINTMENT_NOT_SYNCED',
+  };
+}
+
+/**
+ * Children use the same webhook-shaped server-to-server contract as risk
+ * alerts. An upsert waits until the mother is mapped in Dawa Clinician; an
+ * archive of a child that never arrived is a successful no-op downstream.
+ */
+async function deliverChildJob(
+  supabase: SupabaseAdmin,
+  job: OutboxJob,
+  syncSecret: string,
+  childUrl: string | undefined,
+): Promise<DeliveryResult> {
+  if (!childUrl) {
+    return {
+      success: false,
+      destinationId: null,
+      errorCode: CHILD_ENDPOINT_NOT_CONFIGURED,
+      retryable: true,
+    };
+  }
+
+  if (job.event_type === 'child.upsert') {
+    const motherId = optionalText(job.payload.source_mother_id);
+    const { data: mother } = motherId
+      ? await supabase
+        .from('mothers')
+        .select('dawa_clinician_patient_id')
+        .eq('id', motherId)
+        .maybeSingle()
+      : { data: null };
+    if (!mother?.dawa_clinician_patient_id) {
+      return { success: false, destinationId: null, errorCode: 'PATIENT_NOT_SYNCED', retryable: true };
+    }
+  }
+
+  const upstream = await fetch(childUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-dawa-sync-secret': syncSecret,
+    },
+    body: JSON.stringify({
+      event_id: job.event_id,
+      event_type: job.event_type,
+      type: job.event_type === 'child.archived' ? 'DELETE' : 'UPDATE',
+      schema: 'public',
+      table: 'children',
+      record: job.payload,
+    }),
+  });
+
+  let payload: JsonRecord = {};
+  try {
+    const parsed = await upstream.json();
+    if (isRecord(parsed)) payload = parsed;
+  } catch {
+    // A safe HTTP-derived code is enough for the retry policy below.
+  }
+
+  if (upstream.ok) {
+    const destinationId = optionalText(payload.child_id);
+    if (job.event_type === 'child.archived') {
+      return { success: true, destinationId, errorCode: null, retryable: false };
+    }
+    if (!destinationId) {
+      return { success: false, destinationId: null, errorCode: 'MAPPING_MISSING', retryable: true };
+    }
+    return { success: true, destinationId, errorCode: null, retryable: false };
+  }
+
+  const upstreamCode = optionalText(payload.code) ?? `HTTP_${upstream.status}`;
+  return {
+    success: false,
+    destinationId: null,
+    errorCode: upstreamCode.slice(0, 120),
+    retryable: payload.retryable === true || upstream.status === 408 ||
+      upstream.status === 429 || upstream.status >= 500 ||
+      upstreamCode === 'PATIENT_NOT_SYNCED',
   };
 }
 

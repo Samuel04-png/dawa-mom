@@ -135,6 +135,7 @@ flutter:
   assets:
     - assets/audios/lessons/
     - assets/dawa_intro.gif
+    - assets/who_growth/
     - assets/dawa_learning_assets/antenatal_visits_and_pregnancy_stages/
     - assets/dawa_learning_assets/cervical_cancer_awareness/
     - assets/dawa_learning_assets/myths_vs_fact/

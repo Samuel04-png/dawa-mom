@@ -365,6 +365,11 @@ class _FeaturedVisual extends StatelessWidget {
             color: style.color,
             size: size,
           ),
+        DawaHomeFeaturedKind.baby => _ArtworkVisual(
+            asset: DawaArtwork.motherBabyLine,
+            label: 'Mother holding her baby',
+            size: size,
+          ),
         DawaHomeFeaturedKind.appointment => _AppointmentVisual(
             appointment: presentation.appointment!, size: size),
         DawaHomeFeaturedKind.care => _CareVisual(
@@ -766,6 +771,12 @@ class _FeaturedStyle {
             color: DawaColors.purple,
             background: DawaColors.softPurple,
             actionIcon: Icons.pregnant_woman_rounded,
+          ),
+        DawaHomeFeaturedKind.baby => _FeaturedStyle(
+            eyebrow: 'YOUR BABY',
+            color: DawaColors.orange,
+            background: DawaColors.softOrange,
+            actionIcon: Icons.child_care_rounded,
           ),
         DawaHomeFeaturedKind.appointment => _FeaturedStyle(
             eyebrow: 'YOUR NEXT VISIT',

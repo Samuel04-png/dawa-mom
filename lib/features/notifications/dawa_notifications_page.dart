@@ -24,6 +24,7 @@ enum DawaNotificationCategory {
   appointments,
   cycle,
   pregnancy,
+  childHealth,
   checkIns,
   learning,
   rewards,
@@ -320,6 +321,8 @@ class DawaNotificationsRepository {
           DawaNotificationCategory.cycle => !userPreferences.cycleNotifications,
           DawaNotificationCategory.pregnancy =>
             !userPreferences.cycleNotifications,
+          DawaNotificationCategory.childHealth =>
+            !userPreferences.childHealthNotifications,
           DawaNotificationCategory.checkIns =>
             !userPreferences.cycleNotifications,
           DawaNotificationCategory.system => false,
@@ -586,6 +589,7 @@ class _DawaNotificationsPageState extends State<DawaNotificationsPage> {
                   'Appointments',
                   'Cycle',
                   'Pregnancy',
+                  'Baby',
                   'Check-ins',
                   'Learning',
                   'Rewards',
@@ -642,6 +646,8 @@ class _DawaNotificationsPageState extends State<DawaNotificationsPage> {
                     'Cycle' => item.category == DawaNotificationCategory.cycle,
                     'Pregnancy' =>
                       item.category == DawaNotificationCategory.pregnancy,
+                    'Baby' =>
+                      item.category == DawaNotificationCategory.childHealth,
                     'Check-ins' =>
                       item.category == DawaNotificationCategory.checkIns,
                     'Learning' =>
@@ -890,6 +896,7 @@ DawaNotificationCategory? _serverNotificationCategory(String? value) =>
       'appointments' => DawaNotificationCategory.appointments,
       'cycle' => DawaNotificationCategory.cycle,
       'pregnancy' => DawaNotificationCategory.pregnancy,
+      'child_health' => DawaNotificationCategory.childHealth,
       'check_ins' => DawaNotificationCategory.checkIns,
       'learning' => DawaNotificationCategory.learning,
       'rewards' => DawaNotificationCategory.rewards,
@@ -901,6 +908,7 @@ IconData _categoryIcon(DawaNotificationCategory category) => switch (category) {
       DawaNotificationCategory.appointments => Icons.calendar_month_rounded,
       DawaNotificationCategory.cycle => Icons.water_drop_rounded,
       DawaNotificationCategory.pregnancy => Icons.pregnant_woman_rounded,
+      DawaNotificationCategory.childHealth => Icons.child_care_rounded,
       DawaNotificationCategory.checkIns => Icons.fact_check_outlined,
       DawaNotificationCategory.learning => Icons.menu_book_rounded,
       DawaNotificationCategory.rewards => Icons.workspace_premium_rounded,
@@ -911,6 +919,7 @@ Color _categoryColor(DawaNotificationCategory category) => switch (category) {
       DawaNotificationCategory.appointments => DawaColors.green,
       DawaNotificationCategory.cycle => DawaColors.pink,
       DawaNotificationCategory.pregnancy => DawaColors.purple,
+      DawaNotificationCategory.childHealth => DawaColors.orange,
       DawaNotificationCategory.checkIns => DawaColors.primary,
       DawaNotificationCategory.learning => DawaColors.purple,
       DawaNotificationCategory.rewards => DawaColors.warning,
