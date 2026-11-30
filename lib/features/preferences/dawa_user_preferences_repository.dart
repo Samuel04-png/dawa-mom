@@ -14,6 +14,7 @@ class DawaUserPreferences {
     this.appointmentNotifications = true,
     this.learningNotifications = true,
     this.cycleNotifications = true,
+    this.childHealthNotifications = true,
     this.rewardNotifications = true,
     this.weeklySummary = false,
     this.quietHoursEnabled = true,
@@ -31,6 +32,9 @@ class DawaUserPreferences {
   final bool appointmentNotifications;
   final bool learningNotifications;
   final bool cycleNotifications;
+
+  /// Reminders before and after a child's vaccine visit (baby mode).
+  final bool childHealthNotifications;
   final bool rewardNotifications;
   final bool weeklySummary;
   final bool quietHoursEnabled;
@@ -48,6 +52,7 @@ class DawaUserPreferences {
     bool? appointmentNotifications,
     bool? learningNotifications,
     bool? cycleNotifications,
+    bool? childHealthNotifications,
     bool? rewardNotifications,
     bool? weeklySummary,
     bool? quietHoursEnabled,
@@ -68,6 +73,8 @@ class DawaUserPreferences {
         learningNotifications:
             learningNotifications ?? this.learningNotifications,
         cycleNotifications: cycleNotifications ?? this.cycleNotifications,
+        childHealthNotifications:
+            childHealthNotifications ?? this.childHealthNotifications,
         rewardNotifications: rewardNotifications ?? this.rewardNotifications,
         weeklySummary: weeklySummary ?? this.weeklySummary,
         quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
@@ -101,6 +108,7 @@ class DawaUserPreferencesRepository {
   static const _appointmentKey = 'dawa_notify_appointments';
   static const _learningKey = 'dawa_notify_learning';
   static const _cycleKey = 'dawa_notify_cycle';
+  static const _childHealthKey = 'dawa_notify_child_health';
   static const _rewardKey = 'dawa_notify_rewards';
   static const _weeklySummaryKey = 'dawa_notify_weekly_summary';
   static const _quietHoursEnabledKey = 'dawa_notify_quiet_hours_enabled';
@@ -134,6 +142,7 @@ class DawaUserPreferencesRepository {
       appointmentNotifications: prefs.getBool(_appointmentKey) ?? true,
       learningNotifications: prefs.getBool(_learningKey) ?? true,
       cycleNotifications: prefs.getBool(_cycleKey) ?? true,
+      childHealthNotifications: prefs.getBool(_childHealthKey) ?? true,
       rewardNotifications: prefs.getBool(_rewardKey) ?? true,
       weeklySummary: prefs.getBool(_weeklySummaryKey) ?? false,
       quietHoursEnabled: prefs.getBool(_quietHoursEnabledKey) ?? true,
@@ -173,6 +182,8 @@ class DawaUserPreferencesRepository {
             local.learningNotifications,
         cycleNotifications:
             row['cycle_notifications'] as bool? ?? local.cycleNotifications,
+        childHealthNotifications: row['child_health_notifications'] as bool? ??
+            local.childHealthNotifications,
         rewardNotifications:
             row['reward_notifications'] as bool? ?? local.rewardNotifications,
         weeklySummary: row['weekly_summary'] as bool? ?? local.weeklySummary,
@@ -225,6 +236,7 @@ class DawaUserPreferencesRepository {
       prefs.setBool(_appointmentKey, value.appointmentNotifications),
       prefs.setBool(_learningKey, value.learningNotifications),
       prefs.setBool(_cycleKey, value.cycleNotifications),
+      prefs.setBool(_childHealthKey, value.childHealthNotifications),
       prefs.setBool(_rewardKey, value.rewardNotifications),
       prefs.setBool(_weeklySummaryKey, value.weeklySummary),
       prefs.setBool(_quietHoursEnabledKey, value.quietHoursEnabled),
@@ -250,6 +262,7 @@ class DawaUserPreferencesRepository {
         'appointment_notifications': value.appointmentNotifications,
         'learning_notifications': value.learningNotifications,
         'cycle_notifications': value.cycleNotifications,
+        'child_health_notifications': value.childHealthNotifications,
         'reward_notifications': value.rewardNotifications,
         'weekly_summary': value.weeklySummary,
         'quiet_hours_enabled': value.quietHoursEnabled,

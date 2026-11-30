@@ -209,6 +209,16 @@ class _DawaNotificationPreferencesPageState
                       _update(value.copyWith(cycleNotifications: enabled)),
                 ),
                 _PreferenceSwitch(
+                  icon: Icons.child_care_outlined,
+                  title: 'Child health',
+                  subtitle:
+                      'Reminders before and after your baby’s vaccine visits.',
+                  value: value.childHealthNotifications,
+                  onChanged: (enabled) => _update(
+                    value.copyWith(childHealthNotifications: enabled),
+                  ),
+                ),
+                _PreferenceSwitch(
                   icon: Icons.menu_book_outlined,
                   title: 'Learning',
                   subtitle: 'Approved lessons and content you chose to follow.',

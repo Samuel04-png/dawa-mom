@@ -259,6 +259,37 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Reminders (202611300002): one per visit, idempotent, respects preference.
+-- ---------------------------------------------------------------------------
+reset role;
+do $$
+declare
+  child uuid := (select id from verify_ids where name = 'child');
+begin
+  if public.create_child_vaccine_reminders(current_date) < 1 then
+    raise exception 'No reminder for the overdue OPV 0 dose';
+  end if;
+  if public.create_child_vaccine_reminders(current_date) <> 0 then
+    raise exception 'Reminders were duplicated on a second run';
+  end if;
+  if not exists (
+    select 1 from public.notifications
+    where source_id = child and category = 'child_health'
+      and template_key like 'child_vaccine_overdue:%' and body like '%OPV 0%'
+      and body not like '%BCG%'
+  ) then
+    raise exception 'Overdue reminder missing or included a given dose';
+  end if;
+  insert into public.dawa_mom_user_preferences (profile_id, child_health_notifications)
+  values ('c1000000-0000-0000-0000-000000000001', false)
+  on conflict (profile_id) do update set child_health_notifications = false;
+  if public.create_child_vaccine_reminders(current_date + 30) <> 0 then
+    raise exception 'A reminder was sent after the mother turned them off';
+  end if;
+end;
+$$;
+
 select 'CHILD_HEALTH_RLS_VERIFY passed' as result;
 
 rollback;
