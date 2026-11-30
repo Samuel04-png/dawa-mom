@@ -102,7 +102,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
           children: [
             Row(
               children: [
-                const DawaIconBadge(
+                DawaIconBadge(
                   icon: Icons.support_agent_rounded,
                   color: DawaColors.green,
                 ),
@@ -143,8 +143,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: DawaColors.primary),
+                  Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
                 ],
               ),
             ),
@@ -157,7 +156,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
               semanticLabel: 'Open care and appointments',
               child: Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.medical_services_outlined,
                     color: DawaColors.green,
                   ),
@@ -175,8 +174,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: DawaColors.primary),
+                  Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
                 ],
               ),
             ),
@@ -187,7 +185,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.emergency_rounded, color: DawaColors.danger),
+                  Icon(Icons.emergency_rounded, color: DawaColors.danger),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -398,7 +396,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                           if (profile.phone.isNotEmpty)
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.phone_outlined,
                                   size: 13,
                                   color: DawaColors.muted,
@@ -573,7 +571,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                             color: DawaColors.primary,
                             size: 36,
                           ),
-                          const Icon(Icons.chevron_right_rounded,
+                          Icon(Icons.chevron_right_rounded,
                               color: DawaColors.primary),
                         ],
                       ),
@@ -722,8 +720,7 @@ class _DawaSettingsRow extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded,
-                    color: DawaColors.muted),
+                Icon(Icons.chevron_right_rounded, color: DawaColors.muted),
               ],
             ),
             onTap: onTap,
@@ -787,7 +784,7 @@ class _DeleteAccountConfirmationDialogState
                     color: DawaColors.danger.withValues(alpha: .28),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(

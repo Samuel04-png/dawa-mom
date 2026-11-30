@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dawa_mom/dawa_splash_screen.dart';
+import 'package:dawa_mom/design_system/dawa_design_tokens.dart';
 import 'package:dawa_mom/flutter_flow/flutter_flow_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,14 +10,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('saved dark preference is ignored by the light-only theme', () async {
+  test('theme follows the device setting, not a saved preference', () async {
     SharedPreferences.setMockInitialValues({'__theme_mode__': true});
     await FlutterFlowTheme.initialize();
 
-    expect(FlutterFlowTheme.themeMode, ThemeMode.light);
+    expect(FlutterFlowTheme.themeMode, ThemeMode.system);
   });
 
-  testWidgets('FlutterFlow colors stay light under a dark platform theme',
+  testWidgets('FlutterFlow colors stay light under a light platform theme',
+      (tester) async {
+    late FlutterFlowTheme resolvedTheme;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.light(),
+        home: Builder(
+          builder: (context) {
+            resolvedTheme = FlutterFlowTheme.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(resolvedTheme, isA<LightModeTheme>());
+    expect(resolvedTheme.primaryBackground, const Color(0xFFF1F4F8));
+  });
+
+  testWidgets('FlutterFlow colors switch to dark under a dark platform theme',
       (tester) async {
     late FlutterFlowTheme resolvedTheme;
 
@@ -32,8 +53,17 @@ void main() {
       ),
     );
 
-    expect(resolvedTheme, isA<LightModeTheme>());
-    expect(resolvedTheme.primaryBackground, const Color(0xFFF1F4F8));
+    expect(resolvedTheme, isA<DarkModeTheme>());
+    expect(resolvedTheme.primaryBackground, const Color(0xFF0F1320));
+  });
+
+  test('DawaColors follow the active brightness', () {
+    addTearDown(() => DawaColors.brightness = Brightness.light);
+    DawaColors.brightness = Brightness.light;
+    expect(DawaColors.canvas, DawaPalette.light.canvas);
+    DawaColors.brightness = Brightness.dark;
+    expect(DawaColors.canvas, DawaPalette.dark.canvas);
+    expect(DawaColors.ink, DawaPalette.dark.ink);
   });
 
   testWidgets('transparent splash is responsive and completes once',
@@ -84,16 +114,13 @@ void main() {
     expect(completionCount, 1);
   });
 
-  test('theme controls and old mapped assets are absent from Dart sources', () {
+  test('manual theme controls and old mapped assets are absent from sources',
+      () {
     final source = _allDartSource();
 
     for (final forbidden in [
-      'ThemeMode.dark',
-      'ThemeMode.system',
-      'DarkModeTheme',
       'setDarkModeSetting',
       'Dark appearance',
-      'darkTheme:',
       'assets/images/Frame_41.png',
       'assets/images/Menstrual_calendar-pana.png',
       'assets/images/No_data-pana.png',
@@ -107,7 +134,7 @@ void main() {
     }
 
     final mainSource = File('lib/main.dart').readAsStringSync();
-    expect(mainSource, contains('themeMode: ThemeMode.light'));
+    expect(mainSource, contains('themeMode: ThemeMode.system'));
   });
 
   test('registered transparent assets exist and retain alpha channels', () {

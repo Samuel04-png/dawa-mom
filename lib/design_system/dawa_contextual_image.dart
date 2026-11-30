@@ -133,10 +133,10 @@ class DawaContextualImage extends StatelessWidget {
     this.heroTag,
     this.decorative = false,
     this.semanticLabel,
-    this.backgroundColor = DawaColors.softBlue,
+    Color? backgroundColor,
     this.overlay,
     this.onTap,
-  });
+  }) : _backgroundColor = backgroundColor;
 
   final String assetId;
   final DawaImageVariant variant;
@@ -149,7 +149,8 @@ class DawaContextualImage extends StatelessWidget {
   final String? heroTag;
   final bool decorative;
   final String? semanticLabel;
-  final Color backgroundColor;
+  final Color? _backgroundColor;
+  Color get backgroundColor => _backgroundColor ?? DawaColors.softBlue;
   final Widget? overlay;
   final VoidCallback? onTap;
 
@@ -294,11 +295,11 @@ class _DawaImageShimmerState extends State<_DawaImageShimmer>
 
   @override
   Widget build(BuildContext context) {
-    const low = Color(0xFFE8ECF8);
-    const high = Color(0xFFF8F9FD);
+    final low = DawaColors.bg(const Color(0xFFE8ECF8));
+    final high = DawaColors.bg(const Color(0xFFF8F9FD));
     final controller = _controller;
     if (controller == null) {
-      return const DecoratedBox(
+      return DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [low, high, low]),
         ),
@@ -311,7 +312,7 @@ class _DawaImageShimmerState extends State<_DawaImageShimmer>
           gradient: LinearGradient(
             begin: Alignment(-1.8 + controller.value * 3.6, 0),
             end: Alignment(-.8 + controller.value * 3.6, 0),
-            colors: const [low, high, low],
+            colors: [low, high, low],
           ),
         ),
       ),
@@ -323,7 +324,7 @@ class _ImageFallback extends StatelessWidget {
   const _ImageFallback({super.key});
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(
+  Widget build(BuildContext context) => ColoredBox(
         color: DawaColors.softBlue,
         child: Center(
           child: Icon(

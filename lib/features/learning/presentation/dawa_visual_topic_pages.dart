@@ -157,7 +157,7 @@ class DawaVisualTopicGuidePage extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const DawaIconBadge(
+                DawaIconBadge(
                   icon: Icons.health_and_safety_outlined,
                   color: DawaColors.green,
                 ),

@@ -824,7 +824,7 @@ class _NotificationCard extends StatelessWidget {
                           width: 7,
                           height: 7,
                           margin: const EdgeInsets.only(top: 6, right: 7),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: DawaColors.primary,
                             shape: BoxShape.circle,
                           ),
@@ -849,7 +849,7 @@ class _NotificationCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 18),
               child: Icon(
                 Icons.chevron_right_rounded,

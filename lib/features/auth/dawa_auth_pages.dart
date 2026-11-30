@@ -188,7 +188,7 @@ class DawaWelcomePage extends StatelessWidget {
                                         Container(
                                           width: 44,
                                           height: 44,
-                                          decoration: const BoxDecoration(
+                                          decoration: BoxDecoration(
                                             color: DawaColors.primary,
                                             shape: BoxShape.circle,
                                           ),
@@ -213,7 +213,7 @@ class DawaWelcomePage extends StatelessWidget {
                               child: Text.rich(
                                 TextSpan(
                                   text: 'Already have an account? ',
-                                  children: const [
+                                  children: [
                                     TextSpan(
                                       text: 'Sign in',
                                       style: TextStyle(
@@ -714,7 +714,7 @@ class _ModeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: selected ? Colors.white : Colors.transparent,
+        color: selected ? DawaColors.surface : Colors.transparent,
         borderRadius: BorderRadius.circular(DawaRadii.pill),
         child: InkWell(
           onTap: onTap,
@@ -983,7 +983,7 @@ class _AuthPrivacyNote extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.lock_outline_rounded,
                 size: 14,
                 color: DawaColors.greenDark,

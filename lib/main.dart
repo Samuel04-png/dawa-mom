@@ -25,6 +25,8 @@ import 'dawa_splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  DawaColors.brightness =
+      WidgetsBinding.instance.platformDispatcher.platformBrightness;
   GoRouter.optionURLReflectsImperativeAPIs = true;
   usePathUrlStrategy();
 
@@ -108,7 +110,7 @@ class MyAppScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   static const bool _skipSplash =
       bool.fromEnvironment('SKIP_SPLASH', defaultValue: false);
   bool _showSplash = !_skipSplash;
@@ -138,6 +140,9 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    DawaColors.brightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
 
     _localeController = DawaLocaleController.instance
       ..addListener(_handleLocaleChanged);
@@ -181,8 +186,30 @@ class _MyAppState extends State<MyApp> {
     // will handle its own timing based on video duration
   }
 
+  /// Follows the device's light/dark setting while the app is running.
+  ///
+  /// Many widgets read [DawaColors] directly (not through `Theme.of`), so
+  /// every element is marked dirty to repaint with the new palette without
+  /// losing navigation or form state.
+  @override
+  void didChangePlatformBrightness() {
+    final brightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+    if (brightness == DawaColors.brightness) return;
+    DawaColors.brightness = brightness;
+    if (!mounted) return;
+    setState(() {});
+    void rebuild(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _localeController.removeListener(_handleLocaleChanged);
     _authFallbackTimer?.cancel();
     _userStreamSub?.cancel();
@@ -211,11 +238,16 @@ class _MyAppState extends State<MyApp> {
       ],
       supportedLocales: DawaLanguages.locales,
       theme: DawaTheme.light().copyWith(
-        appBarTheme: const AppBarTheme(
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-        ),
+        appBarTheme: DawaTheme.light().appBarTheme.copyWith(
+              systemOverlayStyle: SystemUiOverlayStyle.dark,
+            ),
       ),
-      themeMode: ThemeMode.light,
+      darkTheme: DawaTheme.dark().copyWith(
+        appBarTheme: DawaTheme.dark().appBarTheme.copyWith(
+              systemOverlayStyle: SystemUiOverlayStyle.light,
+            ),
+      ),
+      themeMode: ThemeMode.system,
       routerConfig: _router,
       // Show DawaSplashScreen first, then the actual app
       builder: (context, child) {

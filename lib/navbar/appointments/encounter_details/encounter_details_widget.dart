@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import '/backend/backend.dart';
 import '/components/shimmer/shimmer_widget.dart';
 import '/flutter_flow/flutter_flow_util.dart';
@@ -16,11 +17,11 @@ class EncounterDetailsWidget extends StatelessWidget {
   static const String routePath = '/encounterDetails';
 
   static const _brand = Color(0xFF2449D8);
-  static const _page = Color(0xFFF5F7FB);
-  static const _surface = Colors.white;
-  static const _border = Color(0xFFE2E8F0);
-  static const _text = Color(0xFF172033);
-  static const _muted = Color(0xFF64748B);
+  static Color get _page => DawaColors.canvas;
+  static Color get _surface => DawaColors.surface;
+  static Color get _border => DawaColors.line;
+  static Color get _text => DawaColors.ink;
+  static Color get _muted => DawaColors.muted;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +48,7 @@ class EncounterDetailsWidget extends StatelessWidget {
           );
         }
         if (!snapshot.hasData) {
-          return const Scaffold(
+          return Scaffold(
             backgroundColor: _page,
             body: SafeArea(child: ShimmerWidget()),
           );
@@ -71,7 +72,7 @@ class EncounterDetailsWidget extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back_rounded, color: _text),
+          icon: Icon(Icons.arrow_back_rounded, color: _text),
         ),
         title: Text(
           dateLabel,
@@ -157,13 +158,13 @@ class EncounterDetailsWidget extends StatelessWidget {
                             label: 'Heartbeat quality',
                             value: _orNotRecorded(encounter.heartBeatQuality),
                             icon: Icons.monitor_heart_outlined,
-                            color: const Color(0xFF0891B2),
+                            color: DawaColors.fg(const Color(0xFF0891B2)),
                           ),
                           _ResultMetric(
                             label: 'Womb position',
                             value: _orNotRecorded(encounter.wombPosition),
                             icon: Icons.pregnant_woman_rounded,
-                            color: const Color(0xFF0F9F75),
+                            color: DawaColors.fg(const Color(0xFF0F9F75)),
                           ),
                           _ResultMetric(
                             label: 'Estimated baby size',
@@ -261,7 +262,7 @@ class EncounterDetailsWidget extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF3FF),
+            color: DawaColors.bg(const Color(0xFFEFF3FF)),
             borderRadius: BorderRadius.circular(11),
           ),
           child: Icon(icon, color: _brand, size: 21),
@@ -449,7 +450,7 @@ class EncounterDetailsWidget extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back_rounded, color: _text),
+          icon: Icon(Icons.arrow_back_rounded, color: _text),
         ),
       ),
       body: Center(

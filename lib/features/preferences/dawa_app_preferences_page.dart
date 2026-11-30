@@ -121,7 +121,7 @@ class _DawaAppPreferencesPageState extends State<DawaAppPreferencesPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const DawaIconBadge(
+                DawaIconBadge(
                   icon: Icons.tune_rounded,
                   color: DawaColors.primary,
                 ),

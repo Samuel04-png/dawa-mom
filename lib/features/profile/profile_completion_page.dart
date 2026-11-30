@@ -425,7 +425,7 @@ class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
                 DawaCard(
                   child: Row(
                     children: [
-                      const DawaIconBadge(
+                      DawaIconBadge(
                         icon: Icons.auto_awesome_rounded,
                         color: DawaColors.greenDark,
                       ),
@@ -446,7 +446,7 @@ class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
                   DawaCard(
                     child: Row(
                       children: [
-                        const DawaIconBadge(
+                        DawaIconBadge(
                           icon: Icons.sync_problem_rounded,
                           color: DawaColors.warning,
                         ),

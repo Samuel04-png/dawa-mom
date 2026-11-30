@@ -149,8 +149,7 @@ class _DawaPregnancyJourneyOverviewState
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: DawaColors.primary),
+              Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
             ],
           ),
         ),
@@ -160,7 +159,7 @@ class _DawaPregnancyJourneyOverviewState
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const DawaIconBadge(
+              DawaIconBadge(
                 icon: Icons.favorite_outline_rounded,
                 color: DawaColors.purple,
                 background: DawaColors.softPurple,
@@ -317,7 +316,7 @@ class _EarlyDatingVisual extends StatelessWidget {
         child: Container(
           color: DawaColors.surface,
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.calendar_month_outlined,
             color: DawaColors.purple,
             size: 38,
@@ -335,7 +334,7 @@ class _UnavailableDevelopmentVisual extends StatelessWidget {
         child: Container(
           color: DawaColors.surface,
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.image_not_supported_outlined,
             color: DawaColors.textMuted,
             size: 34,

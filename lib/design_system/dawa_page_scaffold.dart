@@ -130,7 +130,7 @@ class DawaPageScaffold extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: DawaColors.canvas),
+          ColoredBox(color: DawaColors.canvas),
           if (includeBottomWave)
             const Align(
               alignment: Alignment.bottomCenter,

@@ -95,7 +95,7 @@ class _DawaAppointmentReminderSheetState
               children: [
                 Row(
                   children: [
-                    const DawaIconBadge(
+                    DawaIconBadge(
                       icon: Icons.notifications_active_outlined,
                       color: DawaColors.primary,
                     ),
@@ -259,7 +259,7 @@ class _DawaAppointmentReminderSheetState
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.info_outline_rounded,
                                   color: DawaColors.primary,
                                   size: 20,

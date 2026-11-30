@@ -26,7 +26,8 @@ class ServiceCatalogItem {
   final String currency;
   final bool isActive;
 
-  String get displayPrice => isPaid ? '$currency ${price.toStringAsFixed(2)}' : 'Free';
+  String get displayPrice =>
+      isPaid ? '$currency ${price.toStringAsFixed(2)}' : 'Free';
 
   factory ServiceCatalogItem.fromJson(Map<String, dynamic> json) {
     return ServiceCatalogItem(

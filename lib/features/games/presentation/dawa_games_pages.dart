@@ -49,7 +49,7 @@ class _DawaGamesHubPageState extends State<DawaGamesHubPage> {
           children: [
             Row(
               children: [
-                const DawaIconBadge(
+                DawaIconBadge(
                   icon: Icons.sports_esports_rounded,
                   color: DawaColors.green,
                 ),
@@ -159,7 +159,7 @@ class _DawaGamesHubPageState extends State<DawaGamesHubPage> {
                       borderColor: DawaColors.pink.withValues(alpha: .25),
                       child: Row(
                         children: [
-                          const DawaIconBadge(
+                          DawaIconBadge(
                             icon: Icons.health_and_safety_rounded,
                             color: DawaColors.pink,
                           ),
@@ -285,7 +285,7 @@ class _DawaCycleGamesHubPageState extends State<DawaCycleGamesHubPage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const DawaIconBadge(
+                          DawaIconBadge(
                             icon: Icons.health_and_safety_outlined,
                             color: DawaColors.green,
                           ),
@@ -446,7 +446,7 @@ class _ContinueCycleGameCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(
+          Icon(
             Icons.play_circle_fill_rounded,
             color: DawaColors.primary,
             size: 34,
@@ -660,7 +660,7 @@ class _CycleGameListCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               color: DawaColors.primary,
             ),
@@ -903,7 +903,7 @@ class _DawaHealthGamePageState extends State<DawaHealthGamePage> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.volume_up_outlined,
                     color: DawaColors.primary,
                   ),
@@ -1275,8 +1275,7 @@ class _GameCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: DawaColors.primary),
+              Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
             ],
           ),
         ),
@@ -1464,7 +1463,7 @@ class _AnswerButton extends StatelessWidget {
           foregroundColor: color,
           backgroundColor: (correct || incorrect)
               ? color.withValues(alpha: .1)
-              : Colors.white,
+              : DawaColors.surface,
           side: BorderSide(
             color: (selected || correct) ? color : DawaColors.line,
             width: (selected || correct) ? 2 : 1,
@@ -1516,7 +1515,7 @@ class _GameRule extends StatelessWidget {
               width: 34,
               height: 34,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: DawaColors.primary,
                 shape: BoxShape.circle,
               ),

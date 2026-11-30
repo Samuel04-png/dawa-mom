@@ -24,7 +24,7 @@ void main() {
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: DawaContentThumbnailCard(
-                thumbnail: const AspectRatio(
+                thumbnail: AspectRatio(
                   aspectRatio: 4 / 3,
                   child: ColoredBox(color: DawaColors.softGreen),
                 ),

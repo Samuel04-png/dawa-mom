@@ -88,7 +88,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const DawaStatusPill(
+                      DawaStatusPill(
                         label: 'Women’s health',
                         icon: Icons.female_rounded,
                         color: DawaColors.purple,
@@ -96,7 +96,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.schedule_rounded,
                             size: 16,
                             color: DawaColors.muted,
@@ -123,7 +123,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
               },
             ),
             const SizedBox(height: 18),
-            const _ArticleSection(
+            _ArticleSection(
               title: 'What is cervical cancer?',
               body:
                   'Cervical cancer starts in the cervix. The cervix is the lower part of the womb. Some types of HPV can cause cell changes over time.',
@@ -131,7 +131,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
               color: DawaColors.softBlue,
               accent: DawaColors.primary,
             ),
-            const _ArticleSection(
+            _ArticleSection(
               title: 'Warning signs',
               body:
                   'Early changes in the cervix may not make you feel ill. Warning signs can include unusual bleeding, lower belly pain, pain during sex, or unusual discharge. Other things can cause these signs, but a health worker should check them.',
@@ -139,7 +139,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
               color: DawaColors.softPink,
               accent: DawaColors.pink,
             ),
-            const _ArticleSection(
+            _ArticleSection(
               title: 'Who should ask about screening?',
               body:
                   'When you need screening depends on your age and health. Ask a health worker which test is right for you. The HPV vaccine and screening can help prevent cervical cancer.',
@@ -147,7 +147,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
               color: DawaColors.softPurple,
               accent: DawaColors.purple,
             ),
-            const _ArticleSection(
+            _ArticleSection(
               title: 'What happens during screening?',
               body:
                   'A trained health worker explains the test, answers your questions and takes a small sample. Many visits are short. You can ask the health worker to pause at any time.',
@@ -155,7 +155,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
               color: DawaColors.softGreen,
               accent: DawaColors.green,
             ),
-            const _ArticleSection(
+            _ArticleSection(
               title: 'When to contact a health worker',
               body:
                   'Contact a clinic if you notice unusual bleeding, persistent pelvic pain, pain during sex or unusual discharge. Seek urgent local care for severe pain, heavy bleeding, fainting or trouble breathing.',
@@ -169,7 +169,7 @@ class _DawaArticlePageState extends State<DawaArticlePage> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.health_and_safety_outlined,
                     color: DawaColors.green,
                   ),
@@ -229,15 +229,18 @@ class _ArticleSection extends StatelessWidget {
     required this.title,
     required this.body,
     this.icon = Icons.eco_outlined,
-    this.color = DawaColors.surface,
-    this.accent = DawaColors.green,
-  });
+    Color? color,
+    Color? accent,
+  })  : _accent = accent,
+        _color = color;
 
   final String title;
   final String body;
   final IconData icon;
-  final Color color;
-  final Color accent;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.surface;
+  final Color? _accent;
+  Color get accent => _accent ?? DawaColors.green;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -525,7 +528,7 @@ class _DawaPregnancyGuideDetailPageState
               color: DawaColors.softGreen,
               child: Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.health_and_safety_outlined,
                     color: DawaColors.green,
                   ),
@@ -633,7 +636,7 @@ class _RelatedCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
+            Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
           ],
         ),
       );
@@ -687,7 +690,7 @@ class _DawaMythFactPageState extends State<DawaMythFactPage> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const DawaStatusPill(
+                  DawaStatusPill(
                     label: 'SHORT LESSON',
                     icon: Icons.menu_book_outlined,
                     color: DawaColors.green,
@@ -702,7 +705,7 @@ class _DawaMythFactPageState extends State<DawaMythFactPage> {
                       final copy = Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const DawaStatusPill(
+                          DawaStatusPill(
                             label: 'Myth',
                             icon: Icons.close_rounded,
                             color: DawaColors.pink,
@@ -713,7 +716,7 @@ class _DawaMythFactPageState extends State<DawaMythFactPage> {
                             style: context.dawaTitle.copyWith(fontSize: 23),
                           ),
                           const SizedBox(height: 16),
-                          const DawaStatusPill(
+                          DawaStatusPill(
                             label: 'Fact',
                             icon: Icons.check_rounded,
                             color: DawaColors.green,
@@ -800,7 +803,7 @@ class _DawaMythFactPageState extends State<DawaMythFactPage> {
               color: DawaColors.softGreen,
               child: Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.medical_information_outlined,
                     color: DawaColors.green,
                   ),
@@ -964,13 +967,13 @@ class _DawaAudioLessonPageState extends State<DawaAudioLessonPage> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(20, 17, 20, 18),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: DawaColors.softBlue,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'AUDIO LESSON',
                           style: TextStyle(
                             color: DawaColors.primary,
@@ -1077,7 +1080,7 @@ class _DawaAudioLessonPageState extends State<DawaAudioLessonPage> {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
-                          const DawaIconBadge(
+                          DawaIconBadge(
                             icon: Icons.article_outlined,
                             color: DawaColors.purple,
                           ),
@@ -1110,7 +1113,7 @@ class _DawaAudioLessonPageState extends State<DawaAudioLessonPage> {
               color: DawaColors.softGreen,
               child: Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.download_for_offline_outlined,
                     color: DawaColors.green,
                   ),
@@ -1233,7 +1236,7 @@ class _DawaPregnancyGuidesPageState extends State<DawaPregnancyGuidesPage> {
                 color: DawaColors.softGreen,
                 child: Row(
                   children: [
-                    const DawaIconBadge(
+                    DawaIconBadge(
                       icon: Icons.menu_book_rounded,
                       color: DawaColors.green,
                     ),
@@ -1307,7 +1310,7 @@ class _DawaPregnancyGuidesPageState extends State<DawaPregnancyGuidesPage> {
                               children: [
                                 Text(
                                   guide.category.toUpperCase(),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: DawaColors.green,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w600,

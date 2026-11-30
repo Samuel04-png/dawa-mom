@@ -6,11 +6,14 @@ import 'package:google_fonts/google_fonts.dart';
 abstract class FlutterFlowTheme {
   static Future<void> initialize() async {}
 
-  static ThemeMode get themeMode => ThemeMode.light;
+  static ThemeMode get themeMode => ThemeMode.system;
 
   static void saveThemeMode(ThemeMode mode) {}
 
-  static FlutterFlowTheme of(BuildContext context) => LightModeTheme();
+  static FlutterFlowTheme of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? DarkModeTheme()
+          : LightModeTheme();
 
   @Deprecated('Use primary instead')
   Color get primaryColor => primary;
@@ -150,6 +153,38 @@ class LightModeTheme extends FlutterFlowTheme {
   late Color lineColor = const Color(0xFFE0E3E7);
   late Color noColor = const Color(0x00FFFFFF);
   late Color backgroundComponents = const Color(0xFF1D2428);
+}
+
+class DarkModeTheme extends FlutterFlowTheme {
+  @Deprecated('Use primary instead')
+  Color get primaryColor => primary;
+  @Deprecated('Use secondary instead')
+  Color get secondaryColor => secondary;
+  @Deprecated('Use tertiary instead')
+  Color get tertiaryColor => tertiary;
+
+  late Color primary = const Color(0xFF6A86FF);
+  late Color secondary = const Color(0xFF4CC65C);
+  late Color tertiary = const Color(0xFFE8ECF8);
+  late Color alternate = const Color(0xFF2C3348);
+  late Color primaryText = const Color(0xFFE8ECF8);
+  late Color secondaryText = const Color(0xFF9AA3C0);
+  late Color primaryBackground = const Color(0xFF0F1320);
+  late Color secondaryBackground = const Color(0xFF181D2C);
+  late Color accent1 = const Color(0x4C6A86FF);
+  late Color accent2 = const Color(0x4D39D2C0);
+  late Color accent3 = const Color(0x4DEE8B60);
+  late Color accent4 = const Color(0xCC181D2C);
+  late Color success = const Color(0xFF3CC2B0);
+  late Color warning = const Color(0xFFF2B84B);
+  late Color error = const Color(0xFFFF6B78);
+  late Color info = const Color(0xFFFFFFFF);
+
+  late Color background = const Color(0xFF0F1320);
+  late Color primaryBtnText = const Color(0xFFFFFFFF);
+  late Color lineColor = const Color(0xFF2C3348);
+  late Color noColor = const Color(0x00FFFFFF);
+  late Color backgroundComponents = const Color(0xFF181D2C);
 }
 
 abstract class Typography {

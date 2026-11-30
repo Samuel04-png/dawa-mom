@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import 'dart:async';
 
 import '/localization/dawa_localized_material.dart';
@@ -321,7 +322,7 @@ class _AppointmentCard extends StatelessWidget {
       case 'rescheduled':
         return theme.primary;
       default:
-        return const Color(0xFFB26A00);
+        return DawaColors.fg(const Color(0xFFB26A00));
     }
   }
 

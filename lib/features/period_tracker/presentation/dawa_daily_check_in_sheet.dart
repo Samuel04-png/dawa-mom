@@ -174,7 +174,7 @@ class _DawaDailyCheckInSheetState extends State<DawaDailyCheckInSheet> {
                         padding: const EdgeInsets.all(DawaSpacing.xs),
                         child: Row(
                           children: [
-                            const DawaIconBadge(
+                            DawaIconBadge(
                               icon: Icons.water_drop_rounded,
                               color: DawaColors.pink,
                               size: 36,

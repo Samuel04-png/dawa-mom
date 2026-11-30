@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import 'dart:async';
 
 import '/localization/dawa_localized_material.dart';
@@ -259,10 +260,10 @@ class _AppointmentStatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final normalized = status.toLowerCase();
     final color = switch (normalized) {
-      'confirmed' || 'completed' => const Color(0xFF1C8B4C),
+      'confirmed' || 'completed' => DawaColors.fg(const Color(0xFF1C8B4C)),
       'declined' || 'cancelled' || 'missed' => const Color(0xFFC63A3A),
       'rescheduled' => const Color(0xFF6F42C1),
-      _ => const Color(0xFF9A5B00),
+      _ => DawaColors.fg(const Color(0xFF9A5B00)),
     };
     final label = normalized.isEmpty
         ? 'Pending'

@@ -146,12 +146,15 @@ class _DawaLearnPageState extends State<DawaLearnPage> {
                     width: 34,
                     height: 42,
                     alignment: Alignment.centerRight,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0x00FFFAF4), DawaColors.canvas],
+                        colors: [
+                          DawaColors.canvas.withValues(alpha: 0),
+                          DawaColors.canvas
+                        ],
                       ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.chevron_right_rounded,
                       size: 20,
                       color: DawaColors.primary,
@@ -256,7 +259,7 @@ class _LearningContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'The Mother’s Path',
                         style: TextStyle(
                           color: DawaColors.green,
@@ -275,8 +278,7 @@ class _LearningContent extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Icon(Icons.arrow_forward_rounded,
-                    color: DawaColors.primary),
+                Icon(Icons.arrow_forward_rounded, color: DawaColors.primary),
               ],
             ),
           ),
@@ -329,7 +331,7 @@ class _LearningContent extends StatelessWidget {
         DawaCard(
           child: Row(
             children: [
-              const DawaIconBadge(
+              DawaIconBadge(
                 icon: Icons.monetization_on_outlined,
                 color: DawaColors.gold,
               ),
@@ -403,7 +405,7 @@ class _FeaturedLearningContent extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'The Mother’s Path',
                       style: TextStyle(
                         color: DawaColors.green,
@@ -428,7 +430,7 @@ class _FeaturedLearningContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 Icons.arrow_forward_rounded,
                 color: DawaColors.primary,
               ),
@@ -524,7 +526,7 @@ class _FeaturedLearningContent extends StatelessWidget {
                   ],
                 ),
               ),
-              const DawaStatusPill(
+              DawaStatusPill(
                 label: 'Play',
                 icon: Icons.sports_esports_rounded,
                 color: DawaColors.purple,
@@ -538,7 +540,7 @@ class _FeaturedLearningContent extends StatelessWidget {
           semanticLabel: 'Browse all nine visual learning topics',
           child: Row(
             children: [
-              const DawaIconBadge(
+              DawaIconBadge(
                 icon: Icons.grid_view_rounded,
                 color: DawaColors.green,
               ),
@@ -556,7 +558,7 @@ class _FeaturedLearningContent extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.arrow_forward_rounded,
                 color: DawaColors.primary,
               ),
@@ -613,7 +615,7 @@ class _MythFactBanner extends StatelessWidget {
           semanticLabel: 'Open ${item.title}',
           child: Row(
             children: [
-              const DawaIconBadge(
+              DawaIconBadge(
                 icon: Icons.verified_user_outlined,
                 color: DawaColors.green,
               ),
@@ -622,7 +624,7 @@ class _MythFactBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Myth vs Fact',
                       style: TextStyle(
                         color: DawaColors.green,
@@ -657,7 +659,7 @@ class _MythFactBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 color: DawaColors.green,
               ),
@@ -758,7 +760,7 @@ class _AudioLessonCard extends StatelessWidget {
                             ),
                           ),
                           if (completed)
-                            const DawaStatusPill(
+                            DawaStatusPill(
                               label: 'Completed',
                               icon: Icons.check_circle_outline_rounded,
                               color: DawaColors.green,

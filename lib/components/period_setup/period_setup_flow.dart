@@ -397,7 +397,7 @@ class _PeriodSetupFormState extends State<PeriodSetupForm> {
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
             decoration: BoxDecoration(
               color: DawaColors.canvas,
-              border: const Border(top: BorderSide(color: DawaColors.line)),
+              border: Border(top: BorderSide(color: DawaColors.line)),
             ),
             child: Row(
               children: [

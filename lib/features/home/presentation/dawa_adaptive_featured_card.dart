@@ -257,7 +257,7 @@ class _CycleDateCell extends StatelessWidget {
                   child: Container(
                     width: 5,
                     height: 5,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: DawaColors.pink,
                       shape: BoxShape.circle,
                     ),
@@ -578,7 +578,7 @@ class _PregnancyVisual extends StatelessWidget {
                       width: size - 24,
                       height: size - 24,
                       color: DawaColors.surface,
-                      child: const Icon(Icons.calendar_month_outlined,
+                      child: Icon(Icons.calendar_month_outlined,
                           color: DawaColors.purple, size: 30),
                     )
                   : Image.asset(
@@ -599,7 +599,7 @@ class _PregnancyVisual extends StatelessWidget {
                           height: size - 24,
                           color: DawaColors.surface,
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.image_not_supported_outlined,
                             color: DawaColors.textMuted,
                             size: 26,
@@ -749,43 +749,43 @@ class _FeaturedStyle {
   final IconData actionIcon;
 
   factory _FeaturedStyle.from(DawaHomeFeaturedKind kind) => switch (kind) {
-        DawaHomeFeaturedKind.activePeriod => const _FeaturedStyle(
+        DawaHomeFeaturedKind.activePeriod => _FeaturedStyle(
             eyebrow: 'YOUR CYCLE TODAY',
             color: DawaColors.pink,
             background: DawaColors.softPink,
             actionIcon: Icons.water_drop_outlined,
           ),
-        DawaHomeFeaturedKind.cycle => const _FeaturedStyle(
+        DawaHomeFeaturedKind.cycle => _FeaturedStyle(
             eyebrow: 'YOUR CYCLE TODAY',
             color: DawaColors.primary,
             background: DawaColors.softBlue,
             actionIcon: Icons.auto_graph_rounded,
           ),
-        DawaHomeFeaturedKind.pregnancy => const _FeaturedStyle(
+        DawaHomeFeaturedKind.pregnancy => _FeaturedStyle(
             eyebrow: 'YOUR PREGNANCY',
             color: DawaColors.purple,
             background: DawaColors.softPurple,
             actionIcon: Icons.pregnant_woman_rounded,
           ),
-        DawaHomeFeaturedKind.appointment => const _FeaturedStyle(
+        DawaHomeFeaturedKind.appointment => _FeaturedStyle(
             eyebrow: 'YOUR NEXT VISIT',
             color: DawaColors.greenDark,
             background: DawaColors.softGreen,
             actionIcon: Icons.calendar_month_rounded,
           ),
-        DawaHomeFeaturedKind.care => const _FeaturedStyle(
+        DawaHomeFeaturedKind.care => _FeaturedStyle(
             eyebrow: 'CARE NEXT STEP',
             color: DawaColors.warning,
             background: DawaColors.warningSurface,
             actionIcon: Icons.medical_services_outlined,
           ),
-        DawaHomeFeaturedKind.profileSetup => const _FeaturedStyle(
+        DawaHomeFeaturedKind.profileSetup => _FeaturedStyle(
             eyebrow: 'YOUR HEALTH PROFILE',
             color: DawaColors.primary,
             background: DawaColors.softBlue,
             actionIcon: Icons.assignment_ind_outlined,
           ),
-        DawaHomeFeaturedKind.general => const _FeaturedStyle(
+        DawaHomeFeaturedKind.general => _FeaturedStyle(
             eyebrow: 'WELCOME TO DAWAMOM',
             color: DawaColors.greenDark,
             background: DawaColors.softGreen,

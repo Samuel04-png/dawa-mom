@@ -67,11 +67,12 @@ abstract final class DawaArtwork {
 
 class DawaWovenPatternPainter extends CustomPainter {
   const DawaWovenPatternPainter({
-    this.color = DawaColors.primary,
+    Color? color,
     this.opacity = 0.055,
-  });
+  }) : _color = color;
 
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
   final double opacity;
 
   @override
@@ -114,19 +115,22 @@ class DawaCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.color = DawaColors.surface,
-    this.borderColor = DawaColors.line,
+    Color? color,
+    Color? borderColor,
     this.radius = DawaRadii.medium,
     this.onTap,
     this.semanticLabel,
     this.showPattern = false,
     this.featured = false,
-  });
+  })  : _borderColor = borderColor,
+        _color = color;
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color color;
-  final Color borderColor;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.surface;
+  final Color? _borderColor;
+  Color get borderColor => _borderColor ?? DawaColors.line;
   final double radius;
   final VoidCallback? onTap;
   final String? semanticLabel;
@@ -212,7 +216,7 @@ class DawaIllustratedHeroCard extends StatelessWidget {
     this.onPrimaryAction,
     this.secondaryActionLabel,
     this.onSecondaryAction,
-    this.backgroundColor = DawaColors.softBlue,
+    Color? backgroundColor,
     this.borderColor,
     this.illustrationAlignment = Alignment.bottomCenter,
     this.contextualAssetId,
@@ -220,7 +224,7 @@ class DawaIllustratedHeroCard extends StatelessWidget {
     this.progress,
     this.progressLabel,
     this.semanticLabel,
-  });
+  }) : _backgroundColor = backgroundColor;
 
   final String title;
   final String subtitle;
@@ -230,7 +234,8 @@ class DawaIllustratedHeroCard extends StatelessWidget {
   final VoidCallback? onPrimaryAction;
   final String? secondaryActionLabel;
   final VoidCallback? onSecondaryAction;
-  final Color backgroundColor;
+  final Color? _backgroundColor;
+  Color get backgroundColor => _backgroundColor ?? DawaColors.softBlue;
   final Color? borderColor;
   final AlignmentGeometry illustrationAlignment;
   final String? contextualAssetId;
@@ -562,48 +567,48 @@ class _DawaLessonThumbnailSpec {
 
   static _DawaLessonThumbnailSpec forTopic(DawaLessonVisual topic) =>
       switch (topic) {
-        DawaLessonVisual.pregnancy => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFF7F3FC),
+        DawaLessonVisual.pregnancy => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFF7F3FC)),
             accent: DawaColors.purple,
             fallbackIcon: Icons.pregnant_woman_rounded,
           ),
-        DawaLessonVisual.cervicalHealth => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFF2F7FF),
+        DawaLessonVisual.cervicalHealth => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFF2F7FF)),
             accent: DawaColors.primary,
             fallbackIcon: Icons.health_and_safety_outlined,
           ),
-        DawaLessonVisual.screening => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFF2F9F3),
+        DawaLessonVisual.screening => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFF2F9F3)),
             accent: DawaColors.greenDark,
             fallbackIcon: Icons.fact_check_outlined,
           ),
-        DawaLessonVisual.nutrition => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFFFF8EE),
+        DawaLessonVisual.nutrition => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFFFF8EE)),
             accent: DawaColors.greenDark,
             fallbackIcon: Icons.restaurant_rounded,
           ),
-        DawaLessonVisual.period => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFFFF4F7),
+        DawaLessonVisual.period => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFFFF4F7)),
             accent: DawaColors.pink,
             fallbackIcon: Icons.water_drop_outlined,
           ),
-        DawaLessonVisual.appointment => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFF2F9F3),
+        DawaLessonVisual.appointment => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFF2F9F3)),
             accent: DawaColors.greenDark,
             fallbackIcon: Icons.calendar_month_rounded,
           ),
-        DawaLessonVisual.postpartum => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFF4F7FF),
+        DawaLessonVisual.postpartum => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFF4F7FF)),
             accent: DawaColors.primary,
             fallbackIcon: Icons.child_friendly_rounded,
           ),
-        DawaLessonVisual.mythFact => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFFFF8EE),
+        DawaLessonVisual.mythFact => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFFFF8EE)),
             accent: DawaColors.orange,
             fallbackIcon: Icons.fact_check_rounded,
           ),
-        DawaLessonVisual.general => const _DawaLessonThumbnailSpec(
-            background: Color(0xFFF4F7FF),
+        DawaLessonVisual.general => _DawaLessonThumbnailSpec(
+            background: DawaColors.bg(const Color(0xFFF4F7FF)),
             accent: DawaColors.primary,
             fallbackIcon: Icons.menu_book_outlined,
           ),
@@ -680,7 +685,7 @@ class DawaContentThumbnailCard extends StatelessWidget {
                       ),
                     ),
                     if (completed)
-                      const DawaStatusPill(
+                      DawaStatusPill(
                         label: 'Done',
                         icon: Icons.check_circle_outline,
                         color: DawaColors.green,
@@ -831,7 +836,7 @@ class DawaModuleRow extends StatelessWidget {
             width: 25,
             height: 25,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: DawaColors.primary,
               shape: BoxShape.circle,
             ),
@@ -867,7 +872,7 @@ class DawaModuleRow extends StatelessWidget {
                 ),
               ),
               if (onTap != null)
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   color: DawaColors.primary,
                 ),
@@ -1047,7 +1052,7 @@ class DawaAppHeader extends StatelessWidget {
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 4),
                               alignment: Alignment.center,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: DawaColors.green,
                                 shape: BoxShape.circle,
                               ),
@@ -1169,13 +1174,14 @@ class DawaIconBadge extends StatelessWidget {
   const DawaIconBadge({
     super.key,
     required this.icon,
-    this.color = DawaColors.primary,
+    Color? color,
     this.background,
     this.size = 42,
-  });
+  }) : _color = color;
 
   final IconData icon;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
   final Color? background;
   final double size;
 
@@ -1203,12 +1209,13 @@ class DawaStatusPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.icon,
-    this.color = DawaColors.green,
-  });
+    Color? color,
+  }) : _color = color;
 
   final String label;
   final IconData icon;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.green;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1249,15 +1256,16 @@ class DawaMetricTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.helper,
-    this.color = DawaColors.primary,
+    Color? color,
     this.onTap,
-  });
+  }) : _color = color;
 
   final IconData icon;
   final String label;
   final String value;
   final String? helper;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
   final VoidCallback? onTap;
 
   @override
@@ -1291,7 +1299,7 @@ class DawaMetricTile extends StatelessWidget {
               ),
             ),
             if (onTap != null)
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 color: DawaColors.muted,
                 size: 20,
@@ -1310,14 +1318,15 @@ class DawaActionRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.trailing,
-    this.color = DawaColors.primary,
-  });
+    Color? color,
+  }) : _color = color;
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final String? trailing;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
   final VoidCallback onTap;
 
   @override
@@ -1370,7 +1379,7 @@ class DawaActionRow extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(width: DawaSpacing.xxs),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       color: DawaColors.muted,
                     ),
@@ -1490,13 +1499,14 @@ class DawaProgressBar extends StatelessWidget {
     super.key,
     required this.value,
     required this.semanticLabel,
-    this.color = DawaColors.primary,
+    Color? color,
     this.height = 7,
-  });
+  }) : _color = color;
 
   final double value;
   final String semanticLabel;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
   final double height;
 
   @override
@@ -1695,15 +1705,16 @@ class DawaIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.color = DawaColors.primary,
+    Color? color,
     this.filled = false,
     this.busy = false,
-  });
+  }) : _color = color;
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
   final bool filled;
   final bool busy;
 
@@ -1774,7 +1785,7 @@ class _DawaButton extends StatelessWidget {
       foregroundColor:
           foreground == null ? null : WidgetStatePropertyAll(foreground),
       side: variant == _DawaButtonVariant.destructive
-          ? const WidgetStatePropertyAll(
+          ? WidgetStatePropertyAll(
               BorderSide(color: DawaColors.danger),
             )
           : null,
@@ -2249,9 +2260,9 @@ class _DawaShimmerBoxState extends State<DawaShimmerBox>
           shaderCallback: (bounds) => LinearGradient(
             begin: Alignment(-2.2 + value * 3.6, 0),
             end: Alignment(-0.8 + value * 3.6, 0),
-            colors: const [
+            colors: [
               DawaColors.disabledSurface,
-              Color(0xFFF8F9FD),
+              DawaColors.bg(const Color(0xFFF8F9FD)),
               DawaColors.disabledSurface,
             ],
           ).createShader(bounds),
@@ -2306,7 +2317,7 @@ class DawaOfflineBanner extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.cloud_off_rounded, color: DawaColors.warning),
+              Icon(Icons.cloud_off_rounded, color: DawaColors.warning),
               const SizedBox(width: DawaSpacing.sm),
               Expanded(
                 child: Text(
@@ -2347,7 +2358,7 @@ class DawaPointsBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.workspace_premium_rounded,
                 color: DawaColors.warning,
                 size: 18,
@@ -2408,13 +2419,14 @@ class _DawaStateCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    this.iconColor = DawaColors.primary,
+    Color? iconColor,
     this.actionLabel,
     this.onAction,
-  });
+  }) : _iconColor = iconColor;
 
   final IconData icon;
-  final Color iconColor;
+  final Color? _iconColor;
+  Color get iconColor => _iconColor ?? DawaColors.primary;
   final String title;
   final String message;
   final String? actionLabel;

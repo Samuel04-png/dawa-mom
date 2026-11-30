@@ -632,7 +632,7 @@ class _HomePartialDataNotice extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.cloud_off_rounded,
+              Icon(Icons.cloud_off_rounded,
                   color: DawaColors.warning, size: 20),
               const SizedBox(width: 8),
               Expanded(
@@ -689,7 +689,7 @@ class _HomeQuickActions extends StatelessWidget {
         semanticLabel: 'How I feel today',
         icon: Icons.sentiment_satisfied_alt_rounded,
         color: DawaColors.primary,
-        background: const Color(0xFFEAF6FF),
+        background: DawaColors.bg(const Color(0xFFEAF6FF)),
         onTap: onCheckIn,
       ),
       _HomeQuickActionData(
@@ -915,7 +915,7 @@ class _HomeJourneyHeroCard extends StatelessWidget {
                     const SizedBox(height: DawaSpacing.xs),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_month_rounded,
+                        Icon(Icons.calendar_month_rounded,
                             size: 20, color: DawaColors.primary),
                         const SizedBox(width: 8),
                         Expanded(
@@ -968,11 +968,14 @@ class _HomeJourneyHeroCard extends StatelessWidget {
             final copyWidth = (constraints.maxWidth * (tablet ? .58 : .60))
                 .clamp(160.0, 560.0);
             return DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFFF7F9FF), Color(0xFFE7EDFF)],
+                  colors: [
+                    DawaColors.bg(const Color(0xFFF7F9FF)),
+                    DawaColors.bg(const Color(0xFFE7EDFF))
+                  ],
                 ),
               ),
               child: Stack(
@@ -1034,10 +1037,10 @@ class _ProfileCompletionBanner extends StatelessWidget {
               builder: (context, constraints) {
                 final stacked = constraints.maxWidth < 340 ||
                     MediaQuery.textScalerOf(context).scale(1) > 1.25;
-                const icon = DawaIconBadge(
+                final icon = DawaIconBadge(
                   icon: Icons.assignment_ind_outlined,
                   color: DawaColors.primary,
-                  background: Colors.white,
+                  background: DawaColors.surface,
                   size: 40,
                 );
                 final copy = Text(
@@ -1173,8 +1176,7 @@ class _HomeAppointmentCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_rounded,
-                    color: DawaColors.greenDark),
+                Icon(Icons.arrow_forward_rounded, color: DawaColors.greenDark),
               ],
             ),
           ),
@@ -1228,7 +1230,7 @@ class _HomeRewardCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: DawaColors.gold.withValues(alpha: .16),
                   ),
-                  child: const Icon(Icons.workspace_premium_rounded,
+                  child: Icon(Icons.workspace_premium_rounded,
                       color: DawaColors.warning, size: 31),
                 ),
                 const SizedBox(width: DawaSpacing.sm),
@@ -1269,8 +1271,7 @@ class _HomeRewardCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward_rounded,
-                    color: DawaColors.warning),
+                Icon(Icons.arrow_forward_rounded, color: DawaColors.warning),
               ],
             ),
           ),
@@ -1331,7 +1332,7 @@ class _HomeAnnouncementCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               color: DawaColors.primary,
             ),
@@ -1760,7 +1761,7 @@ _HomePriority? _homePriority({
     return _HomePriority(
       icon: Icons.sentiment_satisfied_alt_rounded,
       color: DawaColors.primary,
-      background: const Color(0xFFEAF6FF),
+      background: DawaColors.bg(const Color(0xFFEAF6FF)),
       title: 'Quick check-in',
       message: 'Tell us how you feel today. It only takes a moment.',
       actionLabel: 'Check in',

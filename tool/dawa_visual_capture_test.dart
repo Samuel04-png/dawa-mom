@@ -1062,19 +1062,19 @@ class _TourCaptureHostState extends State<_TourCaptureHost> {
         rewardsTourKey: _rewardsKey,
         notificationsTourKey: _notificationsKey,
       ),
-      const ColoredBox(
+      ColoredBox(
         color: DawaColors.canvas,
         child: Center(child: Text('Track your daily wellbeing')),
       ),
-      const ColoredBox(
+      ColoredBox(
         color: DawaColors.canvas,
         child: Center(child: Text('Care and appointments')),
       ),
-      const ColoredBox(
+      ColoredBox(
         color: DawaColors.canvas,
         child: Center(child: Text('Learn in small steps')),
       ),
-      const ColoredBox(
+      ColoredBox(
         color: DawaColors.canvas,
         child: Center(child: Text('Your profile')),
       ),
@@ -1138,7 +1138,7 @@ class _RudoCapturePanel extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1185,7 +1185,7 @@ class _RudoCapturePanel extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: DawaColors.line),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Hi, I’m Rudo. What would you like help with today?',
                           style: TextStyle(
                             color: DawaColors.ink,

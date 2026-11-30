@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import 'dart:async';
 
 import 'package:dawa_mom/navbar/appointments/appointment_details/appointment_details_widget.dart';
@@ -2380,7 +2381,9 @@ class _ChatBubble extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   decoration: BoxDecoration(
-                    color: isUser ? theme.primary : Colors.grey.shade100,
+                    color: isUser
+                        ? theme.primary
+                        : DawaColors.bg(Colors.grey.shade100),
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(18),
                       topRight: const Radius.circular(18),
@@ -2391,7 +2394,7 @@ class _ChatBubble extends StatelessWidget {
                   child: Text(
                     message.text,
                     style: TextStyle(
-                      color: isUser ? Colors.white : Colors.grey.shade900,
+                      color: isUser ? Colors.white : DawaColors.ink,
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       height: 1.35,
@@ -2456,7 +2459,7 @@ class _TypingIndicator extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: DawaColors.bg(Colors.grey.shade100),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(

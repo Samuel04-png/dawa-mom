@@ -539,10 +539,11 @@ void fixStatusBarOniOS16AndBelow(BuildContext context) {
   if (!isiOS) {
     return;
   }
+  final isDark = Theme.of(context).brightness == Brightness.dark;
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarBrightness: Brightness.light,
-      statusBarIconBrightness: Brightness.dark,
+    SystemUiOverlayStyle(
+      statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+      statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
       systemStatusBarContrastEnforced: true,
     ),
   );

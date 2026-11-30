@@ -206,25 +206,25 @@ class _FeedbackPresentation {
 
 _FeedbackPresentation _feedbackPresentation(DawaFeedbackTone tone) =>
     switch (tone) {
-      DawaFeedbackTone.success => const _FeedbackPresentation(
+      DawaFeedbackTone.success => _FeedbackPresentation(
           icon: Icons.check_rounded,
           color: DawaColors.greenDark,
           foreground: DawaColors.greenDark,
           background: DawaColors.successSurface,
         ),
-      DawaFeedbackTone.pending => const _FeedbackPresentation(
+      DawaFeedbackTone.pending => _FeedbackPresentation(
           icon: Icons.schedule_rounded,
           color: DawaColors.primary,
           foreground: DawaColors.primaryDark,
           background: DawaColors.softBlue,
         ),
-      DawaFeedbackTone.error => const _FeedbackPresentation(
+      DawaFeedbackTone.error => _FeedbackPresentation(
           icon: Icons.info_outline_rounded,
           color: DawaColors.danger,
           foreground: DawaColors.danger,
           background: DawaColors.dangerSurface,
         ),
-      DawaFeedbackTone.information => const _FeedbackPresentation(
+      DawaFeedbackTone.information => _FeedbackPresentation(
           icon: Icons.info_outline_rounded,
           color: DawaColors.teal,
           foreground: DawaColors.teal,

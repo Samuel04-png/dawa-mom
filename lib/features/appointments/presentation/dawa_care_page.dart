@@ -601,7 +601,7 @@ class _DawaCarePageState extends State<DawaCarePage> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.cloud_off_outlined,
                         color: DawaColors.warning,
                         size: 20,
@@ -658,7 +658,7 @@ class _DawaCarePageState extends State<DawaCarePage> {
                 DawaCard(
                   child: Column(
                     children: [
-                      const DawaIconBadge(
+                      DawaIconBadge(
                         icon: Icons.search_off_rounded,
                         color: DawaColors.primary,
                       ),
@@ -1022,7 +1022,7 @@ class _CarePlanUnavailableNotice extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_outlined,
               color: DawaColors.warning,
               size: 18,
@@ -1274,7 +1274,7 @@ class _UpcomingAppointmentCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.fact_check_outlined,
                   color: DawaColors.greenDark,
                   size: 20,
@@ -1652,7 +1652,7 @@ class _ClinicDetailsSheet extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const DawaIconBadge(
+                    DawaIconBadge(
                       icon: Icons.local_hospital_outlined,
                       color: DawaColors.green,
                     ),
@@ -1899,7 +1899,7 @@ class _OfflineAppointmentActionNotice extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_outlined,
               size: 20,
               color: DawaColors.warning,
@@ -1970,7 +1970,7 @@ class _EmptyClinics extends StatelessWidget {
   Widget build(BuildContext context) => DawaCard(
         child: Column(
           children: [
-            const DawaIconBadge(
+            DawaIconBadge(
               icon: Icons.local_hospital_outlined,
               color: DawaColors.green,
               size: 58,
@@ -2076,7 +2076,7 @@ class _CareErrorState extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const DawaIconBadge(
+            DawaIconBadge(
               icon: Icons.cloud_off_outlined,
               color: DawaColors.danger,
             ),

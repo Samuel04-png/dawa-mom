@@ -281,7 +281,7 @@ class _LibraryItemCard extends StatelessWidget {
                 children: [
                   Text(
                     item.category.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: DawaColors.green,
                       fontSize: 9,
                       fontWeight: FontWeight.w600,

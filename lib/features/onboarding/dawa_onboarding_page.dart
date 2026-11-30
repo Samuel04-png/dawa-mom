@@ -26,7 +26,7 @@ class _DawaOnboardingPageState extends State<DawaOnboardingPage> {
   int _index = 0;
   bool _busy = false;
 
-  static const _steps = [
+  static final _steps = [
     _OnboardingStep(
       eyebrow: 'CARE THAT FITS YOUR DAY',
       title: 'Book a visit with ease',
@@ -118,12 +118,12 @@ class _DawaOnboardingPageState extends State<DawaOnboardingPage> {
     return Scaffold(
       backgroundColor: DawaColors.canvas,
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFFFFDF9),
+              DawaColors.warmSurface,
               DawaColors.canvas,
             ],
           ),

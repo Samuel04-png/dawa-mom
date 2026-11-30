@@ -84,7 +84,7 @@ class _DawaRewardsPageState extends State<DawaRewardsPage> {
             children: [
               Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.history_rounded,
                     color: DawaColors.primary,
                   ),
@@ -105,7 +105,7 @@ class _DawaRewardsPageState extends State<DawaRewardsPage> {
                   color: DawaColors.softBlue,
                   child: Row(
                     children: [
-                      const DawaIconBadge(
+                      DawaIconBadge(
                         icon: Icons.auto_awesome_rounded,
                         color: DawaColors.gold,
                       ),
@@ -287,7 +287,7 @@ class _DawaRewardsPageState extends State<DawaRewardsPage> {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right_rounded,
+                            Icon(Icons.chevron_right_rounded,
                                 color: DawaColors.primary),
                           ],
                         ),
@@ -375,7 +375,7 @@ class _ScanRewardCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const DawaIconBadge(
+              DawaIconBadge(
                 icon: Icons.card_giftcard_rounded,
                 color: DawaColors.green,
                 size: 54,
@@ -435,7 +435,7 @@ class _ScanRewardCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.lock_outline_rounded,
                     color: DawaColors.primary,
                   ),
@@ -554,9 +554,8 @@ class _ActiveVoucherCard extends StatelessWidget {
                     child: QrImageView(
                       data: redemption.qrPayload!,
                       size: 132,
-                      eyeStyle: const QrEyeStyle(color: DawaColors.primary),
-                      dataModuleStyle:
-                          const QrDataModuleStyle(color: DawaColors.ink),
+                      eyeStyle: QrEyeStyle(color: DawaColors.primary),
+                      dataModuleStyle: QrDataModuleStyle(color: DawaColors.ink),
                     ),
                   ),
                 ),
@@ -607,7 +606,7 @@ class _EarnCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
+            Icon(Icons.chevron_right_rounded, color: DawaColors.primary),
           ],
         ),
       );

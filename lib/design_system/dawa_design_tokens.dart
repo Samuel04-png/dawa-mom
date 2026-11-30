@@ -1,54 +1,218 @@
 import 'package:flutter/material.dart';
 
+/// A complete set of DawaMom colour values for one brightness.
+class DawaPalette {
+  const DawaPalette({
+    required this.canvas,
+    required this.surface,
+    required this.primary,
+    required this.primaryDark,
+    required this.green,
+    required this.greenDark,
+    required this.orange,
+    required this.teal,
+    required this.ink,
+    required this.muted,
+    required this.line,
+    required this.softBlue,
+    required this.softGreen,
+    required this.softPink,
+    required this.softPurple,
+    required this.softOrange,
+    required this.softTeal,
+    required this.warmSurface,
+    required this.purple,
+    required this.pink,
+    required this.gold,
+    required this.danger,
+    required this.surfaceStrong,
+    required this.textSecondary,
+    required this.textOnPrimary,
+    required this.borderStrong,
+    required this.healthGreen,
+    required this.warning,
+    required this.warningSurface,
+    required this.disabledSurface,
+    required this.disabledText,
+  });
+
+  final Color canvas;
+  final Color surface;
+  final Color primary;
+  final Color primaryDark;
+  final Color green;
+  final Color greenDark;
+  final Color orange;
+  final Color teal;
+  final Color ink;
+  final Color muted;
+  final Color line;
+  final Color softBlue;
+  final Color softGreen;
+  final Color softPink;
+  final Color softPurple;
+  final Color softOrange;
+  final Color softTeal;
+  final Color warmSurface;
+  final Color purple;
+  final Color pink;
+  final Color gold;
+  final Color danger;
+  final Color surfaceStrong;
+  final Color textSecondary;
+  final Color textOnPrimary;
+  final Color borderStrong;
+  final Color healthGreen;
+  final Color warning;
+  final Color warningSurface;
+  final Color disabledSurface;
+  final Color disabledText;
+
+  static const light = DawaPalette(
+    canvas: Color(0xFFFFFAF4),
+    surface: Color(0xFFFFFFFF),
+    primary: Color(0xFF1539C7),
+    primaryDark: Color(0xFF0C2A9B),
+    green: Color(0xFF42BE53),
+    greenDark: Color(0xFF247A38),
+    orange: Color(0xFFF27A3F),
+    teal: Color(0xFF168B88),
+    ink: Color(0xFF13255B),
+    muted: Color(0xFF667197),
+    line: Color(0xFFDFE4F0),
+    softBlue: Color(0xFFF0F3FF),
+    softGreen: Color(0xFFF0F9ED),
+    softPink: Color(0xFFFFEEF3),
+    softPurple: Color(0xFFF5EEFB),
+    softOrange: Color(0xFFFFF1E8),
+    softTeal: Color(0xFFEAF8F5),
+    warmSurface: Color(0xFFFFFDF9),
+    purple: Color(0xFF8751B8),
+    pink: Color(0xFFE95D82),
+    gold: Color(0xFFF6B81B),
+    danger: Color(0xFFD64553),
+    surfaceStrong: Color(0xFFF7F8FC),
+    textSecondary: Color(0xFF485678),
+    textOnPrimary: Color(0xFFFFFFFF),
+    borderStrong: Color(0xFFB8C0D5),
+    healthGreen: Color(0xFF237A37),
+    warning: Color(0xFF8A5900),
+    warningSurface: Color(0xFFFFF5DE),
+    disabledSurface: Color(0xFFE8EBF2),
+    disabledText: Color(0xFF5F6880),
+  );
+
+  static const dark = DawaPalette(
+    canvas: Color(0xFF0F1320),
+    surface: Color(0xFF181D2C),
+    primary: Color(0xFF6A86FF),
+    primaryDark: Color(0xFFC9D4FF),
+    green: Color(0xFF4CC65C),
+    greenDark: Color(0xFF8FE09A),
+    orange: Color(0xFFFF9A66),
+    teal: Color(0xFF3CC2BD),
+    ink: Color(0xFFE8ECF8),
+    muted: Color(0xFF9AA3C0),
+    line: Color(0xFF2C3348),
+    softBlue: Color(0xFF1C2440),
+    softGreen: Color(0xFF172A1F),
+    softPink: Color(0xFF33202A),
+    softPurple: Color(0xFF2A2140),
+    softOrange: Color(0xFF33241A),
+    softTeal: Color(0xFF15302E),
+    warmSurface: Color(0xFF1B2030),
+    purple: Color(0xFFB48AE0),
+    pink: Color(0xFFF28AA6),
+    gold: Color(0xFFF8C84A),
+    danger: Color(0xFFFF6B78),
+    surfaceStrong: Color(0xFF20263A),
+    textSecondary: Color(0xFFB8C0DA),
+    textOnPrimary: Color(0xFFFFFFFF),
+    borderStrong: Color(0xFF4A5470),
+    healthGreen: Color(0xFF7FD68C),
+    warning: Color(0xFFF2B84B),
+    warningSurface: Color(0xFF33291A),
+    disabledSurface: Color(0xFF2A3044),
+    disabledText: Color(0xFF8790A8),
+  );
+}
+
 /// Visual tokens derived from the supplied DawaMom 9:16 screen references.
 ///
-/// These intentionally live beside (rather than inside) the legacy
-/// FlutterFlow theme so existing clinical and authentication logic can be
-/// migrated screen-by-screen without changing its behavior.
+/// Values follow the device's light/dark setting. [DawaColors.brightness] is
+/// kept in sync with the platform by the app root, which rebuilds the widget
+/// tree whenever the system appearance changes.
 abstract final class DawaColors {
-  static const canvas = Color(0xFFFFFAF4);
-  static const surface = Color(0xFFFFFFFF);
-  static const primary = Color(0xFF1539C7);
-  static const primaryDark = Color(0xFF0C2A9B);
-  static const green = Color(0xFF42BE53);
-  static const greenDark = Color(0xFF247A38);
-  static const orange = Color(0xFFF27A3F);
-  static const teal = Color(0xFF168B88);
-  static const ink = Color(0xFF13255B);
-  static const muted = Color(0xFF667197);
-  static const line = Color(0xFFDFE4F0);
-  static const softBlue = Color(0xFFF0F3FF);
-  static const softGreen = Color(0xFFF0F9ED);
-  static const softPink = Color(0xFFFFEEF3);
-  static const softPurple = Color(0xFFF5EEFB);
-  static const softOrange = Color(0xFFFFF1E8);
-  static const softTeal = Color(0xFFEAF8F5);
-  static const warmSurface = Color(0xFFFFFDF9);
-  static const purple = Color(0xFF8751B8);
-  static const pink = Color(0xFFE95D82);
-  static const gold = Color(0xFFF6B81B);
-  static const danger = Color(0xFFD64553);
+  static Brightness brightness = Brightness.light;
+  static bool get isDark => brightness == Brightness.dark;
+  static DawaPalette get palette =>
+      isDark ? DawaPalette.dark : DawaPalette.light;
 
-  // Semantic aliases. New product surfaces should prefer these names so a
-  // foreground/background relationship remains explicit and testable.
-  static const backgroundPrimary = canvas;
-  static const backgroundSecondary = softBlue;
-  static const surfaceStrong = Color(0xFFF7F8FC);
-  static const textPrimary = ink;
-  static const textSecondary = Color(0xFF485678);
-  static const textMuted = muted;
-  static const textOnPrimary = Color(0xFFFFFFFF);
-  static const border = line;
-  static const borderStrong = Color(0xFFB8C0D5);
-  static const primaryBlue = primary;
-  static const primaryBluePressed = primaryDark;
-  static const healthGreen = Color(0xFF237A37);
-  static const warning = Color(0xFF8A5900);
-  static const successSurface = softGreen;
-  static const warningSurface = Color(0xFFFFF5DE);
-  static const dangerSurface = softPink;
-  static const disabledSurface = Color(0xFFE8EBF2);
-  static const disabledText = Color(0xFF5F6880);
+  /// Adapts a hard-coded pale background colour (e.g. a tinted card) so it
+  /// becomes a muted, same-hue dark surface in dark mode.
+  static Color bg(Color light) {
+    if (!isDark) return light;
+    final hsl = HSLColor.fromColor(light);
+    return hsl
+        .withSaturation((hsl.saturation * 0.45).clamp(0.0, 0.4))
+        .withLightness(0.15)
+        .toColor()
+        .withValues(alpha: light.a);
+  }
+
+  /// Adapts a hard-coded dark foreground colour (text/icon) so it stays
+  /// readable on dark surfaces.
+  static Color fg(Color light) {
+    if (!isDark) return light;
+    final hsl = HSLColor.fromColor(light);
+    if (hsl.lightness >= 0.7) return light;
+    return hsl
+        .withLightness(0.74)
+        .withSaturation(hsl.saturation.clamp(0.0, 0.75))
+        .toColor()
+        .withValues(alpha: light.a);
+  }
+
+  static Color get canvas => palette.canvas;
+  static Color get surface => palette.surface;
+  static Color get primary => palette.primary;
+  static Color get primaryDark => palette.primaryDark;
+  static Color get green => palette.green;
+  static Color get greenDark => palette.greenDark;
+  static Color get orange => palette.orange;
+  static Color get teal => palette.teal;
+  static Color get ink => palette.ink;
+  static Color get muted => palette.muted;
+  static Color get line => palette.line;
+  static Color get softBlue => palette.softBlue;
+  static Color get softGreen => palette.softGreen;
+  static Color get softPink => palette.softPink;
+  static Color get softPurple => palette.softPurple;
+  static Color get softOrange => palette.softOrange;
+  static Color get softTeal => palette.softTeal;
+  static Color get warmSurface => palette.warmSurface;
+  static Color get purple => palette.purple;
+  static Color get pink => palette.pink;
+  static Color get gold => palette.gold;
+  static Color get danger => palette.danger;
+  static Color get backgroundPrimary => palette.canvas;
+  static Color get backgroundSecondary => palette.softBlue;
+  static Color get surfaceStrong => palette.surfaceStrong;
+  static Color get textPrimary => palette.ink;
+  static Color get textSecondary => palette.textSecondary;
+  static Color get textMuted => palette.muted;
+  static Color get textOnPrimary => palette.textOnPrimary;
+  static Color get border => palette.line;
+  static Color get borderStrong => palette.borderStrong;
+  static Color get primaryBlue => palette.primary;
+  static Color get primaryBluePressed => palette.primaryDark;
+  static Color get healthGreen => palette.healthGreen;
+  static Color get warning => palette.warning;
+  static Color get successSurface => palette.softGreen;
+  static Color get warningSurface => palette.warningSurface;
+  static Color get dangerSurface => palette.softPink;
+  static Color get disabledSurface => palette.disabledSurface;
+  static Color get disabledText => palette.disabledText;
 }
 
 abstract final class DawaSpacing {
@@ -131,10 +295,24 @@ abstract final class DawaShadows {
 }
 
 abstract final class DawaTheme {
-  static ThemeData light() {
+  static ThemeData light() => _build(Brightness.light);
+
+  static ThemeData dark() => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final previous = DawaColors.brightness;
+    DawaColors.brightness = brightness;
+    try {
+      return _compose(brightness);
+    } finally {
+      DawaColors.brightness = previous;
+    }
+  }
+
+  static ThemeData _compose(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: DawaColors.primary,
-      brightness: Brightness.light,
+      brightness: brightness,
       primary: DawaColors.primary,
       secondary: DawaColors.green,
       surface: DawaColors.surface,
@@ -142,7 +320,7 @@ abstract final class DawaTheme {
     );
     final base = ThemeData(
       colorScheme: scheme,
-      brightness: Brightness.light,
+      brightness: brightness,
       useMaterial3: false,
       scaffoldBackgroundColor: DawaColors.canvas,
       fontFamily: 'Poppins',
@@ -162,27 +340,27 @@ abstract final class DawaTheme {
         fillColor: DawaColors.surface,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        hintStyle: const TextStyle(color: DawaColors.muted, fontSize: 14),
+        hintStyle: TextStyle(color: DawaColors.muted, fontSize: 14),
         prefixIconColor: DawaColors.primary,
         suffixIconColor: DawaColors.primary,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DawaRadii.medium),
-          borderSide: const BorderSide(color: DawaColors.line),
+          borderSide: BorderSide(color: DawaColors.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DawaRadii.medium),
-          borderSide: const BorderSide(color: DawaColors.primary, width: 2),
+          borderSide: BorderSide(color: DawaColors.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DawaRadii.medium),
-          borderSide: const BorderSide(color: DawaColors.danger),
+          borderSide: BorderSide(color: DawaColors.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DawaRadii.medium),
-          borderSide: const BorderSide(color: DawaColors.danger, width: 2),
+          borderSide: BorderSide(color: DawaColors.danger, width: 2),
         ),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: DawaColors.canvas,
@@ -201,10 +379,10 @@ abstract final class DawaTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DawaRadii.medium),
-          side: const BorderSide(color: DawaColors.line),
+          side: BorderSide(color: DawaColors.line),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: DawaColors.canvas,
         modalBackgroundColor: DawaColors.canvas,
         showDragHandle: false,
@@ -217,14 +395,14 @@ abstract final class DawaTheme {
           horizontal: DawaSpacing.md,
           vertical: DawaSpacing.xl,
         ),
-        titleTextStyle: const TextStyle(
+        titleTextStyle: TextStyle(
           fontFamily: 'Poppins',
           color: DawaColors.primaryDark,
           fontSize: 20,
           height: 1.25,
           fontWeight: FontWeight.w600,
         ),
-        contentTextStyle: const TextStyle(
+        contentTextStyle: TextStyle(
           fontFamily: 'Poppins',
           color: DawaColors.ink,
           fontSize: 14,
@@ -233,7 +411,7 @@ abstract final class DawaTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DawaRadii.large),
-          side: const BorderSide(color: DawaColors.line),
+          side: BorderSide(color: DawaColors.line),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(
           DawaSpacing.lg,
@@ -243,7 +421,9 @@ abstract final class DawaTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: DawaColors.ink,
+        backgroundColor: brightness == Brightness.dark
+            ? const Color(0xFF2A3250)
+            : DawaColors.ink,
         contentTextStyle: const TextStyle(
           fontFamily: 'Poppins',
           color: Colors.white,
@@ -276,7 +456,7 @@ abstract final class DawaTheme {
           minimumSize: const Size(48, 50),
           foregroundColor: DawaColors.primary,
           disabledForegroundColor: DawaColors.disabledText,
-          side: const BorderSide(color: DawaColors.primary),
+          side: BorderSide(color: DawaColors.primary),
           textStyle: const TextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
@@ -290,8 +470,8 @@ abstract final class DawaTheme {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: DawaColors.surface,
         selectedColor: DawaColors.primary,
-        side: const BorderSide(color: DawaColors.line),
-        labelStyle: const TextStyle(
+        side: BorderSide(color: DawaColors.line),
+        labelStyle: TextStyle(
           fontFamily: 'Poppins',
           color: DawaColors.ink,
           fontSize: 12,
@@ -311,7 +491,7 @@ abstract final class DawaTheme {
 }
 
 extension DawaTextStyles on BuildContext {
-  TextStyle get dawaDisplay => const TextStyle(
+  TextStyle get dawaDisplay => TextStyle(
         fontFamily: 'Poppins',
         color: DawaColors.primaryDark,
         fontSize: 30,
@@ -319,7 +499,7 @@ extension DawaTextStyles on BuildContext {
         fontWeight: FontWeight.w600,
       );
 
-  TextStyle get dawaTitle => const TextStyle(
+  TextStyle get dawaTitle => TextStyle(
         fontFamily: 'Poppins',
         color: DawaColors.primaryDark,
         fontSize: 20,
@@ -327,7 +507,7 @@ extension DawaTextStyles on BuildContext {
         fontWeight: FontWeight.w600,
       );
 
-  TextStyle get dawaSectionTitle => const TextStyle(
+  TextStyle get dawaSectionTitle => TextStyle(
         fontFamily: 'Poppins',
         color: DawaColors.primaryDark,
         fontSize: 15,
@@ -335,7 +515,7 @@ extension DawaTextStyles on BuildContext {
         fontWeight: FontWeight.w600,
       );
 
-  TextStyle get dawaBody => const TextStyle(
+  TextStyle get dawaBody => TextStyle(
         fontFamily: 'Poppins',
         color: DawaColors.ink,
         fontSize: 14,
@@ -343,7 +523,7 @@ extension DawaTextStyles on BuildContext {
         fontWeight: FontWeight.w400,
       );
 
-  TextStyle get dawaCaption => const TextStyle(
+  TextStyle get dawaCaption => TextStyle(
         fontFamily: 'Poppins',
         color: DawaColors.muted,
         fontSize: 12,

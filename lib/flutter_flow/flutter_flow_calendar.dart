@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import '/localization/dawa_localized_material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -134,17 +135,17 @@ class _FlutterFlowCalendarState extends State<FlutterFlowCalendar> {
             locale: widget.locale,
             rowHeight: widget.rowHeight ?? MediaQuery.sizeOf(context).width / 7,
             calendarStyle: CalendarStyle(
-              defaultTextStyle:
-                  widget.dateStyle ?? const TextStyle(color: Color(0xFF5A5A5A)),
-              weekendTextStyle:
-                  widget.dateStyle ?? const TextStyle(color: Color(0xFF5A5A5A)),
+              defaultTextStyle: widget.dateStyle ??
+                  TextStyle(color: DawaColors.fg(const Color(0xFF5A5A5A))),
+              weekendTextStyle: widget.dateStyle ??
+                  TextStyle(color: DawaColors.fg(const Color(0xFF5A5A5A))),
               holidayTextStyle:
                   widget.dateStyle ?? const TextStyle(color: Color(0xFF5C6BC0)),
               selectedTextStyle:
-                  const TextStyle(color: Color(0xFFFAFAFA), fontSize: 16.0)
+                  TextStyle(color: const Color(0xFFFAFAFA), fontSize: 16.0)
                       .merge(widget.selectedDateStyle),
               todayTextStyle:
-                  const TextStyle(color: Color(0xFFFAFAFA), fontSize: 16.0)
+                  TextStyle(color: const Color(0xFFFAFAFA), fontSize: 16.0)
                       .merge(widget.selectedDateStyle),
               outsideTextStyle: const TextStyle(color: Color(0xFF9E9E9E))
                   .merge(widget.inactiveDateStyle),
@@ -166,10 +167,12 @@ class _FlutterFlowCalendarState extends State<FlutterFlowCalendar> {
             availableGestures: AvailableGestures.horizontalSwipe,
             startingDayOfWeek: startingDayOfWeek,
             daysOfWeekStyle: DaysOfWeekStyle(
-              weekdayStyle: const TextStyle(color: Color(0xFF616161))
-                  .merge(widget.dayOfWeekStyle),
-              weekendStyle: const TextStyle(color: Color(0xFF616161))
-                  .merge(widget.dayOfWeekStyle),
+              weekdayStyle:
+                  TextStyle(color: DawaColors.fg(const Color(0xFF616161)))
+                      .merge(widget.dayOfWeekStyle),
+              weekendStyle:
+                  TextStyle(color: DawaColors.fg(const Color(0xFF616161)))
+                      .merge(widget.dayOfWeekStyle),
             ),
             onPageChanged: (focused) {
               if (focusedDay.startOfDay != focused.startOfDay) {

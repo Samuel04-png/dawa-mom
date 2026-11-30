@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -544,7 +545,7 @@ class FFRoute {
               : builder(context, ffParams);
           final child = appStateNotifier.loading
               ? ColoredBox(
-                  color: const Color(0xFFF1F4F8),
+                  color: DawaColors.bg(const Color(0xFFF1F4F8)),
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

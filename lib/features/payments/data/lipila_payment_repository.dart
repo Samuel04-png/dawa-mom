@@ -75,7 +75,8 @@ class LipilaPaymentRepository {
     );
   }
 
-  Future<LipilaPaymentRecord?> getAppointmentPayment(String appointmentId) async {
+  Future<LipilaPaymentRecord?> getAppointmentPayment(
+      String appointmentId) async {
     final rows = await _client
         .from('payments')
         .select(

@@ -55,7 +55,7 @@ class _DawaQuestHubPageState extends State<DawaQuestHubPage> {
               style: context.dawaCaption,
             ),
             const SizedBox(height: 12),
-            const DawaIllustratedHeroCard(
+            DawaIllustratedHeroCard(
               category: 'Your guide and friend',
               title: 'Bana Chenjela is here to guide you',
               subtitle:
@@ -75,7 +75,7 @@ class _DawaQuestHubPageState extends State<DawaQuestHubPage> {
                 children: [
                   Row(
                     children: [
-                      const DawaIconBadge(
+                      DawaIconBadge(
                         icon: Icons.route_rounded,
                         color: DawaColors.green,
                       ),
@@ -84,7 +84,7 @@ class _DawaQuestHubPageState extends State<DawaQuestHubPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'The Mother’s Path',
                               style: TextStyle(
                                 color: DawaColors.green,
@@ -136,7 +136,7 @@ class _DawaQuestHubPageState extends State<DawaQuestHubPage> {
                       child: DawaCard(
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.route_rounded,
                               color: DawaColors.green,
                               size: 28,
@@ -167,7 +167,7 @@ class _DawaQuestHubPageState extends State<DawaQuestHubPage> {
                             'My rewards. Current balance ${state.coins} coins',
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.redeem_rounded,
                               color: DawaColors.gold,
                               size: 28,
@@ -497,7 +497,7 @@ class DawaClinicLessonPage extends StatelessWidget {
           children: [
             DawaAppHeader(title: 'Screening Without Fear', onBack: context.pop),
             const SizedBox(height: 6),
-            const DawaStatusPill(
+            DawaStatusPill(
               label: 'SCREENING GUIDE',
               icon: Icons.auto_stories_outlined,
               color: DawaColors.green,
@@ -585,7 +585,7 @@ class DawaClinicLessonPage extends StatelessWidget {
               color: DawaColors.softGreen,
               child: Row(
                 children: [
-                  const Icon(Icons.verified_user_rounded,
+                  Icon(Icons.verified_user_rounded,
                       color: DawaColors.green, size: 30),
                   const SizedBox(width: 10),
                   Expanded(
@@ -652,7 +652,7 @@ class _ClinicStep extends StatelessWidget {
                     width: 24,
                     height: 24,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: DawaColors.primary,
                       shape: BoxShape.circle,
                     ),
@@ -759,7 +759,7 @@ class _DawaQuestCheckpointPageState extends State<DawaQuestCheckpointPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'The Mother’s Path',
                         style: TextStyle(
                           color: DawaColors.green,
@@ -855,7 +855,7 @@ class _DawaQuestCheckpointPageState extends State<DawaQuestCheckpointPage> {
                     color: DawaColors.softGreen,
                     child: Row(
                       children: [
-                        const DawaIconBadge(
+                        DawaIconBadge(
                           icon: Icons.health_and_safety_outlined,
                           color: DawaColors.green,
                         ),
@@ -988,7 +988,7 @@ class _AnswerCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: showResult && (selected || correct)
                 ? resultColor.withValues(alpha: 0.08)
-                : Colors.white,
+                : DawaColors.surface,
             borderRadius: BorderRadius.circular(DawaRadii.medium),
             border: Border.all(
               color: showResult && (selected || correct)
@@ -1009,7 +1009,7 @@ class _AnswerCard extends StatelessWidget {
                 ),
                 child: Text(
                   letter,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: DawaColors.primary,
                     fontWeight: FontWeight.w600,
                     fontSize: 18,
@@ -1083,7 +1083,7 @@ class _DawaQuestCompletePageState extends State<DawaQuestCompletePage> {
               style: context.dawaCaption,
             ),
             const SizedBox(height: 12),
-            const DawaIllustratedHeroCard(
+            DawaIllustratedHeroCard(
               category: 'The Mother’s Path, complete',
               title: 'You completed Screening Without Fear',
               subtitle:
@@ -1160,7 +1160,7 @@ class _DawaQuestCompletePageState extends State<DawaQuestCompletePage> {
               borderColor: DawaColors.primary.withValues(alpha: .16),
               child: Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.lightbulb_outline_rounded,
                     color: DawaColors.primary,
                   ),
@@ -1241,7 +1241,7 @@ class _DawaQuestCompletePageState extends State<DawaQuestCompletePage> {
               borderColor: DawaColors.green.withValues(alpha: .2),
               child: Row(
                 children: [
-                  const DawaIconBadge(
+                  DawaIconBadge(
                     icon: Icons.toll_rounded,
                     color: DawaColors.gold,
                   ),
@@ -1448,7 +1448,7 @@ class _DawaRewardDialogState extends State<_DawaRewardDialog> {
                               excludeFromSemantics: true,
                             ),
                           )
-                        : const Icon(
+                        : Icon(
                             Icons.verified_rounded,
                             color: DawaColors.green,
                             size: 78,
@@ -1465,7 +1465,7 @@ class _DawaRewardDialogState extends State<_DawaRewardDialog> {
                     child: _redemption == null
                         ? Row(
                             children: [
-                              const DawaIconBadge(
+                              DawaIconBadge(
                                 icon: Icons.card_giftcard_rounded,
                                 color: DawaColors.green,
                               ),
@@ -1476,7 +1476,7 @@ class _DawaRewardDialogState extends State<_DawaRewardDialog> {
                                   children: [
                                     Text('Clinic scan voucher',
                                         style: context.dawaSectionTitle),
-                                    const Text(
+                                    Text(
                                       '1000 points',
                                       style: TextStyle(
                                         color: DawaColors.green,
@@ -1524,10 +1524,10 @@ class _DawaRewardDialogState extends State<_DawaRewardDialog> {
                                     child: QrImageView(
                                       data: _redemption!.qrPayload!,
                                       size: 124,
-                                      eyeStyle: const QrEyeStyle(
+                                      eyeStyle: QrEyeStyle(
                                         color: DawaColors.primary,
                                       ),
-                                      dataModuleStyle: const QrDataModuleStyle(
+                                      dataModuleStyle: QrDataModuleStyle(
                                         color: DawaColors.ink,
                                       ),
                                     ),
@@ -1597,7 +1597,7 @@ class _DawaRewardDialogState extends State<_DawaRewardDialog> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.bolt_rounded,
                           color: DawaColors.green,
                           size: 20,
@@ -1632,7 +1632,7 @@ class _DawaRewardDialogState extends State<_DawaRewardDialog> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.verified_user_outlined,
                         color: DawaColors.green,
                         size: 19,
@@ -1693,12 +1693,13 @@ class _BalanceRow extends StatelessWidget {
   const _BalanceRow({
     required this.label,
     required this.value,
-    this.color = DawaColors.primary,
-  });
+    Color? color,
+  }) : _color = color;
 
   final String label;
   final String value;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? DawaColors.primary;
 
   @override
   Widget build(BuildContext context) => Row(

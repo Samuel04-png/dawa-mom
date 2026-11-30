@@ -576,30 +576,27 @@ class _BookingBottomSheetWidgetState extends State<BookingBottomSheetWidget> {
     String status,
   ) =>
       switch (status) {
-        'successful' => const _PaymentProgressPresentation(
+        'successful' => _PaymentProgressPresentation(
             label: 'Payment received',
             icon: Icons.check_circle_rounded,
             color: DawaColors.greenDark,
           ),
-        'failed' ||
-        'cancelled' ||
-        'expired' =>
-          const _PaymentProgressPresentation(
+        'failed' || 'cancelled' || 'expired' => _PaymentProgressPresentation(
             label: 'Payment not completed',
             icon: Icons.error_outline_rounded,
             color: DawaColors.danger,
           ),
-        'pending_timeout' => const _PaymentProgressPresentation(
+        'pending_timeout' => _PaymentProgressPresentation(
             label: 'Still waiting for payment',
             icon: Icons.schedule_rounded,
             color: DawaColors.primary,
           ),
-        'check_error' => const _PaymentProgressPresentation(
+        'check_error' => _PaymentProgressPresentation(
             label: 'Payment status unavailable',
             icon: Icons.sync_problem_rounded,
             color: DawaColors.warning,
           ),
-        _ => const _PaymentProgressPresentation(
+        _ => _PaymentProgressPresentation(
             label: 'Check your phone',
             icon: Icons.phone_iphone_rounded,
             color: DawaColors.primary,
@@ -621,7 +618,7 @@ class _BookingBottomSheetWidgetState extends State<BookingBottomSheetWidget> {
             if (price.isNotEmpty) ...[
               Text(
                 price,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   color: DawaColors.primary,
@@ -648,7 +645,7 @@ class _BookingBottomSheetWidgetState extends State<BookingBottomSheetWidget> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.shield_outlined,
                   size: 16,
                   color: DawaColors.textMuted,
@@ -1059,15 +1056,15 @@ class _BookingBottomSheetWidgetState extends State<BookingBottomSheetWidget> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DawaRadii.medium),
-        borderSide: const BorderSide(color: DawaColors.line),
+        borderSide: BorderSide(color: DawaColors.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DawaRadii.medium),
-        borderSide: const BorderSide(color: DawaColors.primary, width: 2),
+        borderSide: BorderSide(color: DawaColors.primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DawaRadii.medium),
-        borderSide: const BorderSide(color: DawaColors.danger),
+        borderSide: BorderSide(color: DawaColors.danger),
       ),
     );
   }

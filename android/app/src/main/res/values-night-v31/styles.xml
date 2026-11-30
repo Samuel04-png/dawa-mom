@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Night-qualified resources deliberately retain the light-only startup theme. -->
+    <!-- Night-qualified resources keep the branded splash, then use the dark app surface. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <!-- Show a splash screen on the activity. Automatically removed when
              Flutter draws its first frame -->
@@ -19,11 +19,11 @@
          running.
          
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
-    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowBackground">@color/dawa_light_surface</item>
-        <item name="android:statusBarColor">@color/dawa_light_surface</item>
-        <item name="android:navigationBarColor">@color/dawa_light_surface</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">#FF0F1320</item>
+        <item name="android:statusBarColor">#FF0F1320</item>
+        <item name="android:navigationBarColor">#FF0F1320</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

@@ -155,7 +155,7 @@ class _DawaNotificationPreferencesPageState
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const DawaIconBadge(
+                DawaIconBadge(
                   icon: Icons.notifications_active_outlined,
                   color: DawaColors.primary,
                 ),

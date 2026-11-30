@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import '/localization/dawa_localized_material.dart';
 import 'package:intl/intl.dart';
 
@@ -536,7 +537,7 @@ class _GuidanceTile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: urgent
-            ? const Color(0xFFFFF7F7)
+            ? DawaColors.bg(const Color(0xFFFFF7F7))
             : theme.primary.withValues(alpha: 0.045),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
@@ -710,26 +711,26 @@ class _StatusSpec {
 
 _StatusSpec _overallStatus(String value, FlutterFlowTheme theme) {
   return switch (value) {
-    'routine' => const _StatusSpec(
+    'routine' => _StatusSpec(
         title: 'Routine care',
         description: 'Your health worker added care advice.',
         icon: Icons.check_circle_outline_rounded,
-        foreground: Color(0xFF15803D),
-        background: Color(0xFFECFDF3),
+        foreground: DawaColors.fg(const Color(0xFF15803D)),
+        background: DawaColors.bg(const Color(0xFFECFDF3)),
       ),
     'urgent' => _StatusSpec(
         title: 'Urgent care instruction',
         description: 'Please follow the urgent care steps shown below.',
         icon: Icons.warning_amber_rounded,
         foreground: theme.error,
-        background: const Color(0xFFFFF1F2),
+        background: DawaColors.bg(const Color(0xFFFFF1F2)),
       ),
-    'needs_attention' => const _StatusSpec(
+    'needs_attention' => _StatusSpec(
         title: 'Needs attention',
         description: 'Please review the findings and next steps carefully.',
         icon: Icons.error_outline_rounded,
-        foreground: Color(0xFFB45309),
-        background: Color(0xFFFFFBEB),
+        foreground: DawaColors.fg(const Color(0xFFB45309)),
+        background: DawaColors.bg(const Color(0xFFFFFBEB)),
       ),
     _ => _StatusSpec(
         title: 'Follow-up recommended',
@@ -757,40 +758,40 @@ _StatusSpec _measurementStatus(
   }
   final interpretation = result.interpretation ?? result.state;
   return switch (interpretation) {
-    'normal' => const _StatusSpec(
+    'normal' => _StatusSpec(
         title: 'Normal',
         description: '',
         icon: Icons.check_circle_outline_rounded,
-        foreground: Color(0xFF15803D),
-        background: Color(0xFFECFDF3),
+        foreground: DawaColors.fg(const Color(0xFF15803D)),
+        background: DawaColors.bg(const Color(0xFFECFDF3)),
       ),
-    'low' => const _StatusSpec(
+    'low' => _StatusSpec(
         title: 'Low',
         description: '',
         icon: Icons.south_rounded,
-        foreground: Color(0xFFB45309),
-        background: Color(0xFFFFFBEB),
+        foreground: DawaColors.fg(const Color(0xFFB45309)),
+        background: DawaColors.bg(const Color(0xFFFFFBEB)),
       ),
-    'high' => const _StatusSpec(
+    'high' => _StatusSpec(
         title: 'High',
         description: '',
         icon: Icons.north_rounded,
-        foreground: Color(0xFFB45309),
-        background: Color(0xFFFFFBEB),
+        foreground: DawaColors.fg(const Color(0xFFB45309)),
+        background: DawaColors.bg(const Color(0xFFFFFBEB)),
       ),
     'critical' => _StatusSpec(
         title: 'Critical',
         description: '',
         icon: Icons.warning_amber_rounded,
         foreground: theme.error,
-        background: const Color(0xFFFFF1F2),
+        background: DawaColors.bg(const Color(0xFFFFF1F2)),
       ),
-    'needs_attention' => const _StatusSpec(
+    'needs_attention' => _StatusSpec(
         title: 'Needs attention',
         description: '',
         icon: Icons.error_outline_rounded,
-        foreground: Color(0xFFB45309),
-        background: Color(0xFFFFFBEB),
+        foreground: DawaColors.fg(const Color(0xFFB45309)),
+        background: DawaColors.bg(const Color(0xFFFFFBEB)),
       ),
     'not_measured' => _StatusSpec(
         title: 'Not measured',

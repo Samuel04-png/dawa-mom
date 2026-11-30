@@ -170,7 +170,7 @@ Future<void> showDawaBookingSuccessDialog(
                 color: DawaColors.softBlue,
                 child: Row(
                   children: [
-                    const DawaIconBadge(
+                    DawaIconBadge(
                       icon: Icons.notifications_active_outlined,
                       color: DawaColors.primary,
                     ),

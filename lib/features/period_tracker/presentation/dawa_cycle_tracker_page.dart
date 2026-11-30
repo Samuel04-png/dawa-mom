@@ -644,16 +644,16 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                     titleCentered: true,
                     formatButtonVisible: false,
                     titleTextStyle: context.dawaSectionTitle,
-                    leftChevronIcon: const Icon(
+                    leftChevronIcon: Icon(
                       Icons.chevron_left_rounded,
                       color: DawaColors.primary,
                     ),
-                    rightChevronIcon: const Icon(
+                    rightChevronIcon: Icon(
                       Icons.chevron_right_rounded,
                       color: DawaColors.primary,
                     ),
                   ),
-                  daysOfWeekStyle: const DaysOfWeekStyle(
+                  daysOfWeekStyle: DaysOfWeekStyle(
                     weekdayStyle: TextStyle(
                       color: DawaColors.ink,
                       fontSize: 11,
@@ -667,19 +667,19 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                   ),
                   calendarStyle: CalendarStyle(
                     outsideDaysVisible: true,
-                    outsideTextStyle: const TextStyle(
+                    outsideTextStyle: TextStyle(
                       color: DawaColors.line,
                       fontSize: 11,
                     ),
-                    defaultTextStyle: const TextStyle(
+                    defaultTextStyle: TextStyle(
                       color: DawaColors.ink,
                       fontSize: 11,
                     ),
-                    weekendTextStyle: const TextStyle(
+                    weekendTextStyle: TextStyle(
                       color: DawaColors.ink,
                       fontSize: 11,
                     ),
-                    todayDecoration: const BoxDecoration(
+                    todayDecoration: BoxDecoration(
                       color: DawaColors.primary,
                       shape: BoxShape.circle,
                     ),
@@ -687,7 +687,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                       color: DawaColors.primary.withValues(alpha: 0.72),
                       shape: BoxShape.circle,
                     ),
-                    markerDecoration: const BoxDecoration(
+                    markerDecoration: BoxDecoration(
                       color: DawaColors.pink,
                       shape: BoxShape.circle,
                     ),
@@ -709,8 +709,8 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                     },
                   ),
                 ),
-                const Divider(height: 20, color: DawaColors.line),
-                const Center(
+                Divider(height: 20, color: DawaColors.line),
+                Center(
                   child: Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 14,
@@ -779,7 +779,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.info_outline_rounded,
                   color: DawaColors.warning,
                 ),
@@ -808,7 +808,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                 Wrap(
                   spacing: 7,
                   runSpacing: 7,
-                  children: const [
+                  children: [
                     DawaStatusPill(
                       label: 'Cramps',
                       icon: Icons.gesture_rounded,
@@ -874,7 +874,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   color: DawaColors.primary,
                 ),
@@ -1065,11 +1065,11 @@ class _CycleVisualOverview extends StatelessWidget {
                                   : Icons.water_drop_outlined),
                               label: Text(
                                 actionLabel,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: DawaColors.surface,
+                                  color: DawaColors.textOnPrimary,
                                 ),
                               ),
                               style: FilledButton.styleFrom(
@@ -1089,7 +1089,7 @@ class _CycleVisualOverview extends StatelessWidget {
                 ],
               ),
             ),
-            const Wrap(
+            Wrap(
               alignment: WrapAlignment.center,
               spacing: DawaSpacing.sm,
               runSpacing: DawaSpacing.xxs,
@@ -1200,7 +1200,7 @@ class _CyclePhase {
 
   factory _CyclePhase.fromSummary(PeriodCycleSummary summary) {
     if (summary.isPeriodActive) {
-      return const _CyclePhase(
+      return _CyclePhase(
         label: 'Period phase',
         detail: 'Your period is in progress',
         color: DawaColors.pink,
@@ -1212,7 +1212,7 @@ class _CyclePhase {
     if (summary.isRegular == true &&
         cycleDay >= ovulationDay - 5 &&
         cycleDay <= ovulationDay + 1) {
-      return const _CyclePhase(
+      return _CyclePhase(
         label: 'Estimated fertile window',
         detail: 'An estimate based on your cycle pattern',
         color: DawaColors.green,
@@ -1542,7 +1542,7 @@ class _PregnancyTrackingOverview extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 color: DawaColors.primary,
               ),
@@ -1590,7 +1590,7 @@ class _DayDecoration extends StatelessWidget {
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         child: Text(
           '$day',
-          style: const TextStyle(color: DawaColors.ink, fontSize: 11),
+          style: TextStyle(color: DawaColors.ink, fontSize: 11),
         ),
       );
 }
@@ -1642,9 +1642,9 @@ class _CycleSummaryCards extends StatelessWidget {
             Text('Cycle outlook', style: context.dawaSectionTitle),
             const SizedBox(height: DawaSpacing.sm),
             _CycleOutlookRow(child: cycleDay),
-            const Divider(height: 20, color: DawaColors.line),
+            Divider(height: 20, color: DawaColors.line),
             _CycleOutlookRow(child: nextPeriod),
-            const Divider(height: 20, color: DawaColors.line),
+            Divider(height: 20, color: DawaColors.line),
             _CycleOutlookRow(child: fertileWindow),
           ],
         ),

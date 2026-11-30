@@ -66,8 +66,7 @@ class _DawaSplashScreenState extends State<DawaSplashScreen> {
     _didPrecache = true;
 
     final config = createLocalImageConfiguration(context);
-    _imageStream =
-        const AssetImage(DawaSplashScreen.assetPath).resolve(config);
+    _imageStream = const AssetImage(DawaSplashScreen.assetPath).resolve(config);
     _imageStream.addListener(_imageStreamListener);
   }
 

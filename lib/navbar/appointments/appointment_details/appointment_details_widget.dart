@@ -128,7 +128,7 @@ class _AppointmentDetailsWidgetState extends State<AppointmentDetailsWidget> {
           children: [
             Text(
               '${appointment.currencySnapshot} ${appointment.priceSnapshot.toStringAsFixed(2)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
                 color: DawaColors.primary,
@@ -517,7 +517,7 @@ class AppointmentDetailsContent extends StatelessWidget {
                   semanticLabel: 'Set an appointment reminder',
                   child: Row(
                     children: [
-                      const DawaIconBadge(
+                      DawaIconBadge(
                         icon: Icons.notifications_active_outlined,
                         color: DawaColors.gold,
                       ),
@@ -538,7 +538,7 @@ class AppointmentDetailsContent extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right_rounded,
                         color: DawaColors.primary,
                       ),
@@ -707,7 +707,7 @@ class _PaymentPresentation {
 }
 
 _PaymentPresentation _paymentPresentation(String status) => switch (status) {
-      'successful' => const _PaymentPresentation(
+      'successful' => _PaymentPresentation(
           label: 'Payment confirmed',
           title: 'Payment confirmed',
           message:
@@ -716,7 +716,7 @@ _PaymentPresentation _paymentPresentation(String status) => switch (status) {
           color: DawaColors.greenDark,
           tone: DawaFeedbackTone.success,
         ),
-      'pending' || 'created' => const _PaymentPresentation(
+      'pending' || 'created' => _PaymentPresentation(
           label: 'Payment pending',
           title: 'Waiting for payment',
           message:
@@ -726,7 +726,7 @@ _PaymentPresentation _paymentPresentation(String status) => switch (status) {
           tone: DawaFeedbackTone.pending,
           isPending: true,
         ),
-      'failed' => const _PaymentPresentation(
+      'failed' => _PaymentPresentation(
           label: 'Payment failed',
           title: "Payment wasn't completed",
           message:
@@ -736,7 +736,7 @@ _PaymentPresentation _paymentPresentation(String status) => switch (status) {
           tone: DawaFeedbackTone.error,
           isTerminal: true,
         ),
-      'cancelled' => const _PaymentPresentation(
+      'cancelled' => _PaymentPresentation(
           label: 'Payment cancelled',
           title: 'Payment was cancelled',
           message:
@@ -746,7 +746,7 @@ _PaymentPresentation _paymentPresentation(String status) => switch (status) {
           tone: DawaFeedbackTone.error,
           isTerminal: true,
         ),
-      'expired' => const _PaymentPresentation(
+      'expired' => _PaymentPresentation(
           label: 'Payment expired',
           title: 'Payment request expired',
           message:
@@ -1465,7 +1465,7 @@ class _InlineError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F2),
+        color: DawaColors.bg(const Color(0xFFFFF1F2)),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: theme.error.withValues(alpha: 0.18)),
       ),
@@ -1641,11 +1641,11 @@ _AppointmentStatus _appointmentStatus(
   FlutterFlowTheme theme,
 ) {
   return switch (value) {
-    'completed' => const _AppointmentStatus(
+    'completed' => _AppointmentStatus(
         label: 'Completed',
         icon: Icons.check_circle_outline_rounded,
-        foreground: Color(0xFF15803D),
-        background: Color(0xFFECFDF3),
+        foreground: DawaColors.fg(const Color(0xFF15803D)),
+        background: DawaColors.bg(const Color(0xFFECFDF3)),
       ),
     'confirmed' => _AppointmentStatus(
         label: 'Confirmed',
@@ -1653,29 +1653,29 @@ _AppointmentStatus _appointmentStatus(
         foreground: theme.primary,
         background: theme.primary.withValues(alpha: 0.08),
       ),
-    'rescheduled' => const _AppointmentStatus(
+    'rescheduled' => _AppointmentStatus(
         label: 'Rescheduled',
         icon: Icons.event_repeat_rounded,
-        foreground: Color(0xFFB45309),
-        background: Color(0xFFFFFBEB),
+        foreground: DawaColors.fg(const Color(0xFFB45309)),
+        background: DawaColors.bg(const Color(0xFFFFFBEB)),
       ),
     'cancelled' => _AppointmentStatus(
         label: 'Cancelled',
         icon: Icons.event_busy_outlined,
         foreground: theme.error,
-        background: const Color(0xFFFFF1F2),
+        background: DawaColors.bg(const Color(0xFFFFF1F2)),
       ),
     'declined' => _AppointmentStatus(
         label: 'Declined',
         icon: Icons.block_outlined,
         foreground: theme.error,
-        background: const Color(0xFFFFF1F2),
+        background: DawaColors.bg(const Color(0xFFFFF1F2)),
       ),
-    _ => const _AppointmentStatus(
+    _ => _AppointmentStatus(
         label: 'Pending confirmation',
         icon: Icons.schedule_rounded,
-        foreground: Color(0xFFB45309),
-        background: Color(0xFFFFFBEB),
+        foreground: DawaColors.fg(const Color(0xFFB45309)),
+        background: DawaColors.bg(const Color(0xFFFFFBEB)),
       ),
   };
 }

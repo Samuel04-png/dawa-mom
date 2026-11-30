@@ -1,3 +1,4 @@
+import '/design_system/dawa_design_tokens.dart';
 import 'package:flutter/material.dart';
 
 import '/features/payments/data/lipila_payment_repository.dart';
@@ -54,7 +55,8 @@ class RudoActionCard extends StatelessWidget {
         );
       case 'booking_summary':
         return _BookingSummaryCard(
-          summary: Map<String, dynamic>.from(action['summary'] as Map? ?? const {}),
+          summary:
+              Map<String, dynamic>.from(action['summary'] as Map? ?? const {}),
           onSendAction: onSendAction,
         );
       case 'payment_required':
@@ -93,7 +95,9 @@ String _rudoAction(String type, [Map<String, dynamic>? extra]) {
 String _encodeJson(Map<String, dynamic> map) {
   final entries = map.entries.map((e) {
     final value = e.value;
-    final encoded = value is String ? '"${value.replaceAll('"', '\\"')}"' : value.toString();
+    final encoded = value is String
+        ? '"${value.replaceAll('"', '\\"')}"'
+        : value.toString();
     return '"${e.key}":$encoded';
   }).join(',');
   return '{$entries}';
@@ -140,7 +144,8 @@ class _ServiceOptions extends StatelessWidget {
             final isPaid = service['is_paid'] == true;
             final price = (service['price'] as num?)?.toDouble() ?? 0;
             final currency = service['currency']?.toString() ?? 'ZMW';
-            final label = isPaid ? '$name · $currency ${price.toStringAsFixed(0)}' : name;
+            final label =
+                isPaid ? '$name · $currency ${price.toStringAsFixed(0)}' : name;
             return ActionChip(
               label: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 220),
@@ -261,7 +266,8 @@ class _SlotOptions extends StatelessWidget {
 }
 
 class _BookingSummaryCard extends StatelessWidget {
-  const _BookingSummaryCard({required this.summary, required this.onSendAction});
+  const _BookingSummaryCard(
+      {required this.summary, required this.onSendAction});
   final Map<String, dynamic> summary;
   final void Function(String, String) onSendAction;
 
@@ -277,7 +283,7 @@ class _BookingSummaryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: DawaColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: theme.primary.withValues(alpha: 0.2)),
         ),
@@ -286,16 +292,21 @@ class _BookingSummaryCard extends StatelessWidget {
           children: [
             Text(
               summary['serviceName']?.toString() ?? 'Appointment',
-              style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700, fontSize: 15),
+              style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15),
             ),
             const SizedBox(height: 4),
             Text('${summary['date'] ?? ''} · ${summary['startTime'] ?? ''}'),
             Text(summary['clinicName']?.toString() ?? ''),
-            Text(summary['clinicianName']?.toString() ?? 'Any available clinician'),
+            Text(summary['clinicianName']?.toString() ??
+                'Any available clinician'),
             const SizedBox(height: 4),
             Text(
               isPaid ? '$currency ${price.toStringAsFixed(2)}' : 'Free',
-              style: TextStyle(fontWeight: FontWeight.w600, color: theme.primary),
+              style:
+                  TextStyle(fontWeight: FontWeight.w600, color: theme.primary),
             ),
             const SizedBox(height: 10),
             Row(
@@ -310,9 +321,10 @@ class _BookingSummaryCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: theme.primary),
-                    onPressed: () =>
-                        onSendAction(_rudoAction('confirm'), 'Confirm appointment'),
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.primary),
+                    onPressed: () => onSendAction(
+                        _rudoAction('confirm'), 'Confirm appointment'),
                     child: const Text('Confirm'),
                   ),
                 ),
@@ -349,10 +361,13 @@ class _BookingSuccessCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    appointment['serviceName']?.toString() ?? 'Appointment booked',
-                    style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700),
+                    appointment['serviceName']?.toString() ??
+                        'Appointment booked',
+                    style: const TextStyle(
+                        fontFamily: 'Poppins', fontWeight: FontWeight.w700),
                   ),
-                  Text('${appointment['date'] ?? ''} · ${appointment['startTime'] ?? ''}'),
+                  Text(
+                      '${appointment['date'] ?? ''} · ${appointment['startTime'] ?? ''}'),
                   Text(appointment['clinicName']?.toString() ?? ''),
                 ],
               ),
@@ -436,7 +451,7 @@ class _PaymentCardState extends State<_PaymentCard> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: DawaColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: theme.primary.withValues(alpha: 0.2)),
         ),
@@ -445,14 +460,17 @@ class _PaymentCardState extends State<_PaymentCard> {
           children: [
             Text(
               appointment['serviceName']?.toString() ?? 'Appointment',
-              style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                  fontFamily: 'Poppins', fontWeight: FontWeight.w700),
             ),
-            Text('$currency ${price.toStringAsFixed(2)} · ${appointment['date'] ?? ''} ${appointment['startTime'] ?? ''}'),
+            Text(
+                '$currency ${price.toStringAsFixed(2)} · ${appointment['date'] ?? ''} ${appointment['startTime'] ?? ''}'),
             const SizedBox(height: 8),
             if (_status == _PaymentCardStatus.success)
               Row(
                 children: [
-                  Icon(Icons.check_circle, color: Colors.green.shade600, size: 18),
+                  Icon(Icons.check_circle,
+                      color: Colors.green.shade600, size: 18),
                   const SizedBox(width: 6),
                   const Text('Payment received'),
                 ],
@@ -460,7 +478,10 @@ class _PaymentCardState extends State<_PaymentCard> {
             else if (_status == _PaymentCardStatus.pending)
               const Row(
                 children: [
-                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2)),
                   SizedBox(width: 8),
                   Text('Waiting for payment confirmation...'),
                 ],
@@ -477,13 +498,15 @@ class _PaymentCardState extends State<_PaymentCard> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 4),
-                Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                Text(_error!,
+                    style: const TextStyle(color: Colors.red, fontSize: 12)),
               ],
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: theme.primary),
+                  style:
+                      ElevatedButton.styleFrom(backgroundColor: theme.primary),
                   onPressed: _pay,
                   child: const Text('Pay now'),
                 ),

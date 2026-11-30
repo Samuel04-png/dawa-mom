@@ -4,7 +4,6 @@ import 'package:dawa_mom/components/responsive/responsive_home_dashboard.dart';
 import 'package:dawa_mom/design_system/dawa_design_tokens.dart';
 import 'package:dawa_mom/features/appointments/data/appointment_repository.dart';
 import 'package:dawa_mom/features/appointments/domain/appointment.dart';
-import 'package:dawa_mom/features/care_plan/data/dawa_care_plan_repository.dart';
 import 'package:dawa_mom/features/learning/data/dawa_learning_repository.dart';
 import 'package:dawa_mom/features/period_tracker/presentation/dawa_cycle_tracker_page.dart';
 import 'package:dawa_mom/features/profile/data/health_profile_repository.dart';
