@@ -101,6 +101,15 @@ class PregnancyWhatToExpectCard extends StatelessWidget {
           actionLabel: 'Complete pregnancy details',
           onAction: onOpenProfile,
         );
+      case PregnancyProfileStatus.postnatal:
+        return _PregnancyStateMessage(
+          icon: Icons.child_care_rounded,
+          title: 'Your baby has arrived',
+          description:
+              'Pregnancy tips are paused. Your baby’s vaccines and growth are on Track.',
+          actionLabel: 'Review health profile',
+          onAction: onOpenProfile,
+        );
       case PregnancyProfileStatus.notCurrentlyPregnant:
         return _PregnancyStateMessage(
           icon: Icons.health_and_safety_outlined,

@@ -1,0 +1,247 @@
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '/backend/supabase/supabase_database.dart';
+import '/features/child_health/domain/child_records.dart';
+import '/features/child_health/domain/child_vaccine_card.dart';
+import '/features/profile/data/health_profile_repository.dart';
+
+/// Reads a mother's children and their clinic records, and saves the birth
+/// details she is allowed to enter. Doses and measurements are never written
+/// from Flutter: RLS grants only SELECT and the RPCs below check ownership.
+class ChildHealthRepository {
+  ChildHealthRepository({SupabaseClient? client})
+      : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
+
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+  static void notifyChanged() => changes.value++;
+
+  Future<ChildHealthSnapshot> load() async {
+    final rows = await SupabaseDatabase.instance.runWithFreshSession(
+      () => _client
+          .from('children')
+          .select(
+            'id,name,sex,date_of_birth,birth_weight_kg,birth_length_cm,place_of_birth,source',
+          )
+          .isFilter('archived_at', null)
+          .order('date_of_birth', ascending: false),
+    );
+    final children = (rows as List)
+        .whereType<Map>()
+        .map((row) => ChildProfile.fromMap(Map<String, dynamic>.from(row)))
+        .whereType<ChildProfile>()
+        .toList();
+    if (children.isEmpty) return const ChildHealthSnapshot.empty();
+
+    final ids = children.map((child) => child.id).toList();
+    final results = await Future.wait<dynamic>([
+      SupabaseDatabase.instance.runWithFreshSession(
+        () => _client
+            .from('child_vaccine_schedule')
+            .select(
+              'vaccine_code,vaccine_name,dose_number,dose_label,age_in_days,display_order,active',
+            )
+            .eq('active', true)
+            .order('display_order'),
+      ),
+      SupabaseDatabase.instance.runWithFreshSession(
+        () => _client
+            .from('child_immunizations')
+            .select(
+              'id,child_id,vaccine_code,dose_number,date_given,facility_name,batch_number,recorded_by_name,voided_at',
+            )
+            .inFilter('child_id', ids)
+            .isFilter('voided_at', null),
+      ),
+      SupabaseDatabase.instance.runWithFreshSession(
+        () => _client
+            .from('child_growth_measurements')
+            .select(
+              'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,facility_name,voided_at',
+            )
+            .inFilter('child_id', ids)
+            .isFilter('voided_at', null)
+            .order('measured_on'),
+      ),
+    ]);
+
+    List<Map<String, dynamic>> maps(dynamic value) => (value as List)
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+
+    return ChildHealthSnapshot(
+      children: children,
+      schedule: maps(results[0])
+          .map(VaccineScheduleEntry.fromMap)
+          .whereType<VaccineScheduleEntry>()
+          .toList(),
+      immunizations: maps(results[1])
+          .map(ImmunizationRecord.fromMap)
+          .whereType<ImmunizationRecord>()
+          .toList(),
+      measurements: maps(results[2])
+          .map(GrowthMeasurement.fromMap)
+          .whereType<GrowthMeasurement>()
+          .toList(),
+    );
+  }
+
+  Future<String> recordBirth(ChildBirthDetails details) async {
+    final error = details.validate(DateTime.now());
+    if (error != null) throw ChildHealthException(error);
+    try {
+      final id = await SupabaseDatabase.instance.runWithFreshSession(
+        () => _client.rpc('record_child_birth', params: details.toParams()),
+      );
+      notifyChanged();
+      HealthProfileRepository.notifyChanged();
+      return id.toString();
+    } on PostgrestException catch (error) {
+      throw ChildHealthException(_message(error));
+    }
+  }
+
+  Future<void> updateBirth(String childId, ChildBirthDetails details) async {
+    final error = details.validate(DateTime.now());
+    if (error != null) throw ChildHealthException(error);
+    try {
+      await SupabaseDatabase.instance.runWithFreshSession(
+        () => _client.rpc(
+          'update_child_birth_details',
+          params: {'p_child_id': childId, ...details.toParams()},
+        ),
+      );
+      notifyChanged();
+    } on PostgrestException catch (error) {
+      throw ChildHealthException(_message(error));
+    }
+  }
+
+  /// The database RPCs raise short, patient-safe messages for validation
+  /// (22023) and ownership (42501) problems. Anything else stays generic.
+  static String _message(PostgrestException error) {
+    if (error.code == '22023' || error.code == '42501' || error.code == 'P0001') {
+      return error.message;
+    }
+    if (kDebugMode) {
+      debugPrint('[ChildHealth] Save failed (${error.code ?? 'unknown'}).');
+    }
+    return 'Your baby’s details could not be saved. Check your connection and try again.';
+  }
+}
+
+@immutable
+class ChildBirthDetails {
+  const ChildBirthDetails({
+    required this.name,
+    required this.sex,
+    required this.dateOfBirth,
+    required this.birthWeightKg,
+    this.birthLengthCm,
+    this.placeOfBirth,
+  });
+
+  final String name;
+  final ChildSex? sex;
+  final DateTime? dateOfBirth;
+  final double? birthWeightKg;
+  final double? birthLengthCm;
+  final String? placeOfBirth;
+
+  /// Mirrors `validate_child_birth_details` so the form can explain a problem
+  /// before a network round trip. The database remains the authority.
+  String? validate(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    if (name.trim().isEmpty) return 'Enter your baby’s name.';
+    if (name.trim().length > 80) return 'Use a shorter name.';
+    if (sex == null) return 'Choose your baby’s sex.';
+    final dob = dateOfBirth;
+    if (dob == null) return 'Enter the date of birth.';
+    if (dob.isAfter(today)) return 'Date of birth cannot be in the future.';
+    if (!DateTime(dob.year + 5, dob.month, dob.day).isAfter(today)) {
+      return 'Baby mode follows children under 5 years.';
+    }
+    final weight = birthWeightKg;
+    if (weight == null || weight < 0.3 || weight > 7) {
+      return 'Birth weight must be between 0.3 and 7 kg.';
+    }
+    final length = birthLengthCm;
+    if (length != null && (length < 20 || length > 65)) {
+      return 'Birth length must be between 20 and 65 cm.';
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toParams() => {
+        'p_name': name.trim(),
+        'p_sex': sex == ChildSex.female ? 'female' : 'male',
+        'p_date_of_birth': _dateId(dateOfBirth!),
+        'p_birth_weight_kg': birthWeightKg,
+        'p_birth_length_cm': birthLengthCm,
+        'p_place_of_birth':
+            (placeOfBirth?.trim().isEmpty ?? true) ? null : placeOfBirth!.trim(),
+      };
+
+  static String _dateId(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
+}
+
+@immutable
+class ChildHealthSnapshot {
+  const ChildHealthSnapshot({
+    required this.children,
+    required this.schedule,
+    required this.immunizations,
+    required this.measurements,
+  });
+
+  const ChildHealthSnapshot.empty()
+      : children = const [],
+        schedule = const [],
+        immunizations = const [],
+        measurements = const [];
+
+  final List<ChildProfile> children;
+  final List<VaccineScheduleEntry> schedule;
+  final List<ImmunizationRecord> immunizations;
+  final List<GrowthMeasurement> measurements;
+
+  bool get hasChildren => children.isNotEmpty;
+
+  List<ChildProfile> activeChildren(DateTime today) =>
+      children.where((child) => child.isActiveOn(today)).toList();
+
+  ChildProfile? byId(String? id) {
+    for (final child in children) {
+      if (child.id == id) return child;
+    }
+    return null;
+  }
+
+  ChildVaccineCard vaccineCardFor(ChildProfile child, DateTime today) =>
+      ChildVaccineCard.build(
+        child: child,
+        schedule: schedule,
+        records: immunizations,
+        today: today,
+      );
+
+  List<GrowthMeasurement> measurementsFor(ChildProfile child) => measurements
+      .where((m) => m.childId == child.id && !m.isVoided)
+      .toList()
+    ..sort((a, b) => a.measuredOn.compareTo(b.measuredOn));
+}
+
+class ChildHealthException implements Exception {
+  const ChildHealthException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}

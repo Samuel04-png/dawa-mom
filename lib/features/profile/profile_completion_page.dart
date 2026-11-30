@@ -506,6 +506,8 @@ class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
         return 'Not currently pregnant';
       case 'prefer_not_to_say':
         return 'You chose not to answer.';
+      case 'postpartum':
+        return 'Following your baby’s health';
       default:
         return 'Choose the answer that fits you.';
     }
@@ -715,6 +717,10 @@ class _PregnancyDialogState extends State<_PregnancyDialog> {
                     DropdownMenuItem(
                       value: 'prefer_not_to_say',
                       child: Text('Prefer not to say'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'postpartum',
+                      child: Text('I’ve had my baby'),
                     ),
                   ],
                   onChanged: (value) => setState(() => _status = value!),

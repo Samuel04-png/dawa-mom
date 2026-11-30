@@ -49,7 +49,7 @@ alter table public.mothers
   );
 
 comment on column public.mothers.pregnancy_status is
-  'Maternal life stage. ''postpartum'' is set only by record_child_birth and drives DawaMom baby mode.';
+  'Maternal life stage. ''postpartum'' is set by record_child_birth (or the health profile form) and drives DawaMom baby mode.';
 
 -- Dawa Clinician accepts four pregnancy states. A postpartum mother is not
 -- pregnant, so she is mirrored as `not_pregnant` rather than `not_provided`.
@@ -132,6 +132,105 @@ begin
   ));
 end;
 $$;
+
+
+-- The health profile form shows the postpartum stage once a birth is recorded,
+-- so saving that form unchanged must keep working. This is the 202607150002
+-- body with 'postpartum' added to the accepted values.
+create or replace function public.upsert_patient_health_profile(
+  p_pregnancy_status text,
+  p_lnmp date default null,
+  p_estimated_due_date date default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_profile_id uuid := auth.uid();
+  target_mother_id uuid;
+  target_encounter_id uuid;
+begin
+  if target_profile_id is null then
+    raise exception 'Authentication is required';
+  end if;
+
+  if p_pregnancy_status not in (
+    'not_provided',
+    'pregnant',
+    'not_pregnant',
+    'prefer_not_to_say',
+    'postpartum'
+  ) then
+    raise exception 'Unsupported pregnancy status';
+  end if;
+
+  select id, first_encounter_id
+  into target_mother_id, target_encounter_id
+  from public.mothers
+  where profile_id = target_profile_id;
+
+  if target_mother_id is null then
+    raise exception 'Complete your personal profile first';
+  end if;
+
+  update public.mothers
+  set pregnancy_status = p_pregnancy_status
+  where id = target_mother_id;
+
+  if p_pregnancy_status <> 'pregnant' then
+    return target_encounter_id;
+  end if;
+
+  if p_lnmp is not null and p_lnmp > current_date then
+    raise exception 'Last menstrual period cannot be in the future';
+  end if;
+
+  if p_estimated_due_date is not null and p_estimated_due_date < current_date then
+    raise exception 'Estimated due date cannot be in the past';
+  end if;
+
+  if target_encounter_id is null then
+    select id
+    into target_encounter_id
+    from public.first_encounters
+    where mother_id = target_mother_id
+    order by created_at
+    limit 1;
+  end if;
+
+  if target_encounter_id is null then
+    insert into public.first_encounters (
+      mother_id,
+      lnmp,
+      estimated_due_date
+    )
+    values (
+      target_mother_id,
+      p_lnmp,
+      p_estimated_due_date
+    )
+    returning id into target_encounter_id;
+  else
+    update public.first_encounters
+    set
+      lnmp = p_lnmp,
+      estimated_due_date = p_estimated_due_date
+    where id = target_encounter_id
+      and mother_id = target_mother_id;
+  end if;
+
+  update public.mothers
+  set first_encounter_id = target_encounter_id
+  where id = target_mother_id;
+
+  return target_encounter_id;
+end;
+$$;
+
+revoke all on function public.upsert_patient_health_profile(text, date, date) from public;
+grant execute on function public.upsert_patient_health_profile(text, date, date) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. Children

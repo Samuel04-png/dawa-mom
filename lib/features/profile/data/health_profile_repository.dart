@@ -161,6 +161,7 @@ class HealthProfileRepository {
       'pregnant',
       'not_pregnant',
       'prefer_not_to_say',
+      'postpartum',
     }.contains(status)) {
       throw const HealthProfileException('Choose a valid pregnancy option.');
     }
@@ -285,6 +286,9 @@ enum PregnancyProfileStatus {
   pregnantMissingInformation,
   notCurrentlyPregnant,
   notProvided,
+
+  /// The mother has recorded a birth and follows her baby's health.
+  postnatal,
 }
 
 class HealthProfileSnapshot {
@@ -343,6 +347,8 @@ class HealthProfileSnapshot {
             : PregnancyProfileStatus.pregnantMissingInformation;
       case 'not_pregnant':
         return PregnancyProfileStatus.notCurrentlyPregnant;
+      case 'postpartum':
+        return PregnancyProfileStatus.postnatal;
       default:
         return PregnancyProfileStatus.notProvided;
     }
@@ -382,7 +388,13 @@ class HealthProfileSnapshot {
   bool get pregnancyComplete =>
       pregnancyProfileStatus == PregnancyProfileStatus.pregnantWithData ||
       pregnancyProfileStatus == PregnancyProfileStatus.notCurrentlyPregnant ||
+      pregnancyProfileStatus == PregnancyProfileStatus.postnatal ||
       pregnancyStatus == 'prefer_not_to_say';
+
+  /// Baby mode: the mother recorded a birth. Whether a child is still under
+  /// five is decided with the child records (see ChildHealthSnapshot).
+  bool get isPostnatal =>
+      pregnancyProfileStatus == PregnancyProfileStatus.postnatal;
   bool get periodComplete => lastPeriodStart != null;
   bool get isComplete =>
       personalComplete &&

@@ -8,6 +8,7 @@ enum DawaHomeFeaturedKind {
   care,
   appointment,
   pregnancy,
+  baby,
   activePeriod,
   cycle,
   profileSetup,
@@ -18,6 +19,7 @@ enum DawaHomeAction {
   care,
   appointment,
   pregnancy,
+  baby,
   cycle,
   profile,
   bookVisit,
@@ -45,6 +47,7 @@ class DawaHomePresentation {
     this.trimester,
     this.pregnancyProgress,
     this.daysUntilDue,
+    this.baby,
     this.profileAvailable = true,
   });
 
@@ -61,6 +64,7 @@ class DawaHomePresentation {
   final int? trimester;
   final double? pregnancyProgress;
   final int? daysUntilDue;
+  final DawaHomeBabySummary? baby;
   final bool profileAvailable;
 
   bool get showsCyclePreview =>
@@ -84,6 +88,7 @@ abstract final class DawaHomePresentationMapper {
     required bool profileAvailable,
     Appointment? appointment,
     DawaCareItem? careItem,
+    DawaHomeBabySummary? baby,
   }) {
     if (careItem != null && careItem.shouldLeadHome) {
       final overdue = careItem.status == DawaCareItemStatus.overdue;
@@ -143,6 +148,20 @@ abstract final class DawaHomePresentationMapper {
       );
     }
 
+    // Baby mode sits where pregnancy content was. A new pregnancy (above)
+    // leads instead, and the children stay one tap away on Track.
+    if (baby != null && profile.isPostnatal) {
+      return DawaHomePresentation(
+        kind: DawaHomeFeaturedKind.baby,
+        action: DawaHomeAction.baby,
+        title: '${baby.name}, ${baby.ageLabel}',
+        message: _babyMessage(baby),
+        actionLabel: 'View baby',
+        baby: baby,
+        profileAvailable: profileAvailable,
+      );
+    }
+
     if (cycle.isPeriodActive) {
       return DawaHomePresentation(
         kind: DawaHomeFeaturedKind.activePeriod,
@@ -197,6 +216,43 @@ abstract final class DawaHomePresentationMapper {
       profileAvailable: profileAvailable,
     );
   }
+}
+
+String _babyMessage(DawaHomeBabySummary baby) {
+  if (baby.overdueCount > 0) {
+    return baby.overdueCount == 1
+        ? '1 vaccine is past its date. Visit your clinic when you can.'
+        : '${baby.overdueCount} vaccines are past their date. Visit your clinic when you can.';
+  }
+  if (baby.scheduleComplete) {
+    return 'All routine vaccines recorded. Keep up growth checks.';
+  }
+  final days = baby.daysUntilNextDose;
+  final doses = baby.nextDoseLabels.join(', ');
+  if (days == null || doses.isEmpty) return 'Open Track for the vaccination card.';
+  if (days <= 0) return 'Vaccines due today: $doses.';
+  if (days == 1) return 'Next vaccines tomorrow: $doses.';
+  return 'Next vaccines in $days days: $doses.';
+}
+
+/// What Home needs to know about the youngest child under five. Built from
+/// the clinic-recorded vaccine card; it never calculates clinical status.
+class DawaHomeBabySummary {
+  const DawaHomeBabySummary({
+    required this.name,
+    required this.ageLabel,
+    required this.overdueCount,
+    required this.scheduleComplete,
+    this.nextDoseLabels = const [],
+    this.daysUntilNextDose,
+  });
+
+  final String name;
+  final String ageLabel;
+  final int overdueCount;
+  final bool scheduleComplete;
+  final List<String> nextDoseLabels;
+  final int? daysUntilNextDose;
 }
 
 String _ordinal(int value) => switch (value) {

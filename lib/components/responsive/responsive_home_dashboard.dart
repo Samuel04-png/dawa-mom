@@ -25,6 +25,8 @@ import '/features/care_plan/data/dawa_care_plan_repository.dart';
 import '/features/care_plan/domain/dawa_care_item.dart';
 import '/features/feedback/dawa_feedback_effects.dart';
 import '/features/home/domain/dawa_home_presentation.dart';
+import '/features/child_health/data/child_health_repository.dart';
+import '/features/child_health/domain/child_age.dart';
 import '/features/home/presentation/dawa_adaptive_featured_card.dart';
 import '/features/games/domain/dawa_health_game.dart';
 import '/features/learning/data/dawa_learning_repository.dart';
@@ -48,6 +50,7 @@ class DawaMomResponsiveDashboard extends StatefulWidget {
     this.learningRepository,
     this.announcementRepository,
     this.visualRotationService,
+    this.childHealthRepository,
     this.onReady,
     this.journeyTourKey,
     this.rewardsTourKey,
@@ -62,6 +65,7 @@ class DawaMomResponsiveDashboard extends StatefulWidget {
   final DawaLearningRepository? learningRepository;
   final DawaContentAnnouncementRepository? announcementRepository;
   final DawaVisualRotationService? visualRotationService;
+  final ChildHealthRepository? childHealthRepository;
   final VoidCallback? onReady;
   final GlobalKey? journeyTourKey;
   final GlobalKey? rewardsTourKey;
@@ -108,6 +112,7 @@ class _DawaMomResponsiveDashboardState
     AppointmentRepository.changes.addListener(_onDataChanged);
     DawaCarePlanRepository.changes.addListener(_onDataChanged);
     DawaLearningRepository.changes.addListener(_onDataChanged);
+    ChildHealthRepository.changes.addListener(_onDataChanged);
     _data = _load();
     DawaNotificationsRepository.ensureRealtime();
     unawaited(DawaNotificationCounter.refresh());
@@ -120,6 +125,7 @@ class _DawaMomResponsiveDashboardState
     AppointmentRepository.changes.removeListener(_onDataChanged);
     DawaCarePlanRepository.changes.removeListener(_onDataChanged);
     DawaLearningRepository.changes.removeListener(_onDataChanged);
+    ChildHealthRepository.changes.removeListener(_onDataChanged);
     _feedbackTimer?.cancel();
     super.dispose();
   }
@@ -174,6 +180,7 @@ class _DawaMomResponsiveDashboardState
         const DawaLearningState(coins: 0, streak: 0),
       ),
       _loadTodayCheckIn(),
+      _loadOptionalChildren(),
     ]);
     final profile = results[2] as HealthProfileSnapshot;
     return _DashboardData(
@@ -183,8 +190,20 @@ class _DawaMomResponsiveDashboardState
       periodHistory: results[3] as List<PeriodRecord>,
       learningState: results[4] as DawaLearningState,
       todayCheckIn: results[5] as _TodayCheckInLoad,
+      children: results[6] as ChildHealthSnapshot,
       unavailableSections: unavailable,
     );
+  }
+
+  /// Child records only matter in baby mode; a failure falls back to the
+  /// mother's own stage on Home while Track shows its own retry state.
+  Future<ChildHealthSnapshot> _loadOptionalChildren() async {
+    try {
+      return await (widget.childHealthRepository ?? ChildHealthRepository())
+          .load();
+    } catch (_) {
+      return const ChildHealthSnapshot.empty();
+    }
   }
 
   /// Today's check-in only drives an optional Home prompt, so a temporary
@@ -257,6 +276,9 @@ class _DawaMomResponsiveDashboardState
         return;
       case DawaHomeAction.pregnancy:
         await context.push('/learn/pregnancy');
+        return;
+      case DawaHomeAction.baby:
+        context.go(PeriodTrackerWidget.routePath);
         return;
       case DawaHomeAction.cycle:
         await _openPeriodTracker(data);
@@ -385,6 +407,7 @@ class _DawaMomResponsiveDashboardState
       profileAvailable: !data.unavailableSections.contains('profile'),
       appointment: appointment,
       careItem: data.priorityCareItem,
+      baby: data.babySummary,
     );
 
     return Column(
@@ -1558,6 +1581,7 @@ class _DashboardData {
     required this.periodHistory,
     required this.learningState,
     required this.todayCheckIn,
+    this.children = const ChildHealthSnapshot.empty(),
     this.unavailableSections = const <String>{},
   });
 
@@ -1567,7 +1591,28 @@ class _DashboardData {
   final List<PeriodRecord> periodHistory;
   final DawaLearningState learningState;
   final _TodayCheckInLoad todayCheckIn;
+  final ChildHealthSnapshot children;
   final Set<String> unavailableSections;
+
+  /// The youngest child under five leads baby mode on Home.
+  DawaHomeBabySummary? get babySummary {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final active = children.activeChildren(today)
+      ..sort((a, b) => b.dateOfBirth.compareTo(a.dateOfBirth));
+    if (active.isEmpty) return null;
+    final child = active.first;
+    final card = children.vaccineCardFor(child, today);
+    final next = card.next;
+    return DawaHomeBabySummary(
+      name: child.name,
+      ageLabel: ChildAge.label(child.dateOfBirth, today),
+      overdueCount: card.overdue.length,
+      scheduleComplete: card.isComplete,
+      nextDoseLabels: [for (final dose in card.nextVisit) dose.entry.doseLabel],
+      daysUntilNextDose: next?.dueDate.difference(today).inDays,
+    );
+  }
 
   bool get canPromptForTodayCheckIn =>
       todayCheckIn.available && !todayCheckIn.hasCheckIn;
