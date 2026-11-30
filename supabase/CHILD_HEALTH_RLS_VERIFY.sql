@@ -1,0 +1,264 @@
+-- Transactional verification for postnatal child health (202611300001).
+-- Run as the database owner after all migrations, for example:
+--   psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f supabase/CHILD_HEALTH_RLS_VERIFY.sql
+-- Everything is rolled back; only synthetic example.invalid identities are used.
+
+begin;
+
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('00000000-0000-0000-0000-000000000000', 'c1000000-0000-0000-0000-000000000001',
+   'authenticated', 'authenticated', 'child-owner@example.invalid',
+   extensions.crypt('not-a-real-password', extensions.gen_salt('bf')), now(),
+   '{}'::jsonb, '{}'::jsonb, now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'c1000000-0000-0000-0000-000000000002',
+   'authenticated', 'authenticated', 'child-other@example.invalid',
+   extensions.crypt('not-a-real-password', extensions.gen_salt('bf')), now(),
+   '{}'::jsonb, '{}'::jsonb, now(), now());
+
+insert into public.profiles (id, email)
+values
+  ('c1000000-0000-0000-0000-000000000001', 'child-owner@example.invalid'),
+  ('c1000000-0000-0000-0000-000000000002', 'child-other@example.invalid')
+on conflict (id) do nothing;
+
+insert into public.mothers (id, profile_id, name, pregnancy_status)
+values
+  ('c2000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001',
+   'Synthetic Mother One', 'pregnant'),
+  ('c2000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002',
+   'Synthetic Mother Two', 'not_pregnant');
+
+-- ---------------------------------------------------------------------------
+-- Mother one records a birth through the RPC.
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-0000-0000-000000000001', true);
+
+create temporary table verify_ids(name text primary key, id uuid) on commit drop;
+grant all on verify_ids to authenticated, service_role;
+
+insert into verify_ids
+select 'child', public.record_child_birth(
+  'Synthetic Baby', 'female', current_date - 20, 3.1, 49.5, 'Synthetic Clinic'
+);
+
+do $$
+declare
+  first_id uuid := (select id from verify_ids where name = 'child');
+begin
+  if (select pregnancy_status from public.mothers
+      where id = 'c2000000-0000-0000-0000-000000000001') <> 'postpartum' then
+    raise exception 'Recording a birth did not switch the mother to postpartum';
+  end if;
+  if public.record_child_birth(
+       'Synthetic Baby', 'female', current_date - 20, 3.1, 49.5, null
+     ) <> first_id then
+    raise exception 'A retried birth record created a duplicate child';
+  end if;
+  if (select count(*) from public.children) <> 1 then
+    raise exception 'Owner could not read exactly one own child';
+  end if;
+  begin
+    perform public.record_child_birth('Future Baby', 'male', current_date + 1, 3.0);
+    raise exception 'A future birth date was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.record_child_birth('Tiny Weight', 'male', current_date, 0.1);
+    raise exception 'An implausible birth weight was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
+
+-- Direct writes are not granted to app users.
+do $$
+begin
+  begin
+    insert into public.children (mother_id, patient_id, name, sex, date_of_birth)
+    values ('c2000000-0000-0000-0000-000000000001',
+            'c1000000-0000-0000-0000-000000000001', 'Direct', 'male', current_date);
+    raise exception 'Direct child insert unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- Inactive schedule rows (open clinical questions) are invisible.
+do $$
+begin
+  if exists (select 1 from public.child_vaccine_schedule where not active) then
+    raise exception 'An inactive schedule row is visible to a mother';
+  end if;
+  if not exists (select 1 from public.child_vaccine_schedule
+                 where vaccine_code = 'BCG' and age_in_days = 0) then
+    raise exception 'BCG at birth is missing from the schedule';
+  end if;
+  if exists (select 1 from public.child_vaccine_schedule where vaccine_code = 'MALARIA') then
+    raise exception 'Malaria vaccine rows must stay inactive until confirmed';
+  end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Dawa Clinician records BCG and a measurement (service-role receiver).
+-- ---------------------------------------------------------------------------
+reset role;
+
+do $$
+declare
+  child uuid := (select id from verify_ids where name = 'child');
+  first_result jsonb;
+  replay_result jsonb;
+  payload jsonb;
+begin
+  if (select count(*) from public.integration_outbox
+      where aggregate_type = 'child' and aggregate_id = child
+        and event_type = 'child.upsert') <> 1 then
+    raise exception 'Recording a birth did not queue exactly one child.upsert event';
+  end if;
+  payload := jsonb_build_object(
+    'clinician_child_id', 'c3000000-0000-0000-0000-000000000001',
+    'source_child_id', child,
+    'record_id', 'c4000000-0000-0000-0000-000000000001',
+    'vaccine_code', 'BCG', 'dose_number', 1,
+    'date_given', current_date - 19,
+    'facility_name', 'Synthetic Health Post',
+    'recorded_by_name', 'Synthetic Nurse',
+    'source_updated_at', now() - interval '1 minute'
+  );
+  first_result := public.apply_dawa_clinician_child_health_event(
+    'c5000000-0000-0000-0000-000000000001', 'child_immunization.upsert', payload);
+  replay_result := public.apply_dawa_clinician_child_health_event(
+    'c5000000-0000-0000-0000-000000000001', 'child_immunization.upsert', payload);
+  if first_result <> replay_result then
+    raise exception 'A replayed event returned a different result';
+  end if;
+  -- Same record delivered under a new event id: still one row.
+  perform public.apply_dawa_clinician_child_health_event(
+    'c5000000-0000-0000-0000-000000000002', 'child_immunization.upsert', payload);
+  if (select count(*) from public.child_immunizations where child_id = child) <> 1 then
+    raise exception 'Duplicate immunisation rows were created';
+  end if;
+  if (select dawa_clinician_child_id from public.children where id = child)
+     <> 'c3000000-0000-0000-0000-000000000001' then
+    raise exception 'The clinician child mapping was not recorded';
+  end if;
+
+  perform public.apply_dawa_clinician_child_health_event(
+    'c5000000-0000-0000-0000-000000000003', 'child_growth.upsert',
+    jsonb_build_object(
+      'clinician_child_id', 'c3000000-0000-0000-0000-000000000001',
+      'record_id', 'c4000000-0000-0000-0000-000000000002',
+      'measured_on', current_date - 5, 'weight_kg', 3.6,
+      'length_height_cm', 52.1, 'measurement_position', 'lying',
+      'source_updated_at', now() - interval '1 minute'));
+
+  -- A wrong entry is voided: kept in history, hidden from the mother.
+  perform public.apply_dawa_clinician_child_health_event(
+    'c5000000-0000-0000-0000-000000000004', 'child_growth.voided',
+    jsonb_build_object(
+      'clinician_child_id', 'c3000000-0000-0000-0000-000000000001',
+      'record_id', 'c4000000-0000-0000-0000-000000000002',
+      'measured_on', current_date - 5, 'weight_kg', 3.6,
+      'length_height_cm', 52.1, 'measurement_position', 'lying',
+      'void_reason', 'Entered for the wrong child', 'voided_at', now(),
+      'source_updated_at', now()));
+  if (select count(*) from public.child_growth_measurements
+      where child_id = child and voided_at is not null) <> 1 then
+    raise exception 'Voided measurement history was not kept';
+  end if;
+
+  begin
+    perform public.apply_dawa_clinician_child_health_event(
+      'c5000000-0000-0000-0000-000000000005', 'child_immunization.upsert',
+      payload || jsonb_build_object(
+        'record_id', 'c4000000-0000-0000-0000-000000000003',
+        'date_given', current_date + 3));
+    raise exception 'A future vaccination date was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+
+  begin
+    perform public.apply_dawa_clinician_child_health_event(
+      'c5000000-0000-0000-0000-000000000006', 'child_immunization.upsert',
+      jsonb_build_object('clinician_child_id', 'c3000000-0000-0000-0000-00000000ffff',
+        'record_id', 'c4000000-0000-0000-0000-000000000004',
+        'vaccine_code', 'BCG', 'dose_number', 1, 'date_given', current_date));
+    raise exception 'An event for an unknown child was accepted';
+  exception when no_data_found then null;
+  end;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Mother one reads, but cannot write, clinical records.
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-0000-0000-000000000001', true);
+
+do $$
+declare
+  child uuid := (select id from verify_ids where name = 'child');
+begin
+  if (select count(*) from public.child_immunizations) <> 1 then
+    raise exception 'Owner cannot read the recorded BCG dose';
+  end if;
+  if (select count(*) from public.child_growth_measurements) <> 0 then
+    raise exception 'A voided measurement is visible to the mother';
+  end if;
+  begin
+    insert into public.child_immunizations (
+      child_id, vaccine_code, dose_number, date_given, dawa_clinician_record_id
+    ) values (child, 'OPV', 0, current_date, 'self-recorded');
+    raise exception 'Mother inserted an immunisation';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.child_immunizations set date_given = current_date;
+    raise exception 'Mother modified an immunisation';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.child_growth_measurements;
+    raise exception 'Mother deleted a measurement';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.apply_dawa_clinician_child_health_event(
+      gen_random_uuid(), 'child_immunization.upsert', '{}'::jsonb);
+    raise exception 'Mother executed the service-role receiver';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Mother two cannot see or edit mother one's child.
+-- ---------------------------------------------------------------------------
+select set_config('request.jwt.claim.sub', 'c1000000-0000-0000-0000-000000000002', true);
+
+do $$
+declare
+  child uuid := (select id from verify_ids where name = 'child');
+begin
+  if exists (select 1 from public.children) then
+    raise exception 'Another mother can see a child that is not hers';
+  end if;
+  if exists (select 1 from public.child_immunizations) then
+    raise exception 'Another mother can see immunisations that are not hers';
+  end if;
+  begin
+    perform public.update_child_birth_details(child, 'Taken Over', 'male', current_date - 20, 3.0);
+    raise exception 'Another mother edited a child that is not hers';
+  exception when no_data_found then null;
+  end;
+end;
+$$;
+
+select 'CHILD_HEALTH_RLS_VERIFY passed' as result;
+
+rollback;
