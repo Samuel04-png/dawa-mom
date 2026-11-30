@@ -204,4 +204,49 @@ void main() {
       expect(details(length: 70).validate(now), isNotNull);
     });
   });
+
+  group('vitamin A and deworming', () {
+    List<VaccineScheduleEntry> supplements() => [
+          for (final (n, age) in const [(1, 183), (2, 365), (3, 548)])
+            VaccineScheduleEntry(
+              vaccineCode: 'VITA', vaccineName: 'Vitamin A', doseNumber: n,
+              doseLabel: 'Vitamin A $n', ageInDays: age, displayOrder: 300 + n,
+              category: ChildScheduleCategory.vitaminA),
+          for (final (n, age) in const [(1, 365), (2, 548)])
+            VaccineScheduleEntry(
+              vaccineCode: 'DEWORM', vaccineName: 'Albendazole', doseNumber: n,
+              doseLabel: 'Deworming $n', ageInDays: age, displayOrder: 400 + n,
+              category: ChildScheduleCategory.deworming),
+        ];
+    const both = {ChildScheduleCategory.vitaminA, ChildScheduleCategory.deworming};
+
+    test('supplements stay out of the vaccine card', () {
+      final card = ChildVaccineCard.build(
+        child: baby(dob), schedule: [...seededSchedule(), ...supplements()],
+        records: const [], today: dob);
+      expect(card.doses.any((d) => d.entry.isSupplement), isFalse);
+    });
+
+    test('a skipped round is missed once the next round is due', () {
+      final card = ChildVaccineCard.build(
+        child: baby(dob), schedule: supplements(), records: const [],
+        today: dob.add(const Duration(days: 370)), categories: both);
+      final byLabel = {for (final d in card.doses) d.entry.doseLabel: d.status};
+      expect(byLabel['Vitamin A 1'], VaccineDoseStatus.missed);
+      expect(byLabel['Vitamin A 2'], VaccineDoseStatus.overdue);
+      expect(byLabel['Deworming 1'], VaccineDoseStatus.overdue);
+      expect(card.next!.entry.doseLabel, 'Vitamin A 2');
+      expect(card.nextVisit.map((d) => d.entry.doseLabel),
+          ['Vitamin A 2', 'Deworming 1']);
+    });
+
+    test('given rounds and missed history count as complete', () {
+      final card = ChildVaccineCard.build(
+        child: baby(dob), schedule: supplements(),
+        records: [given('VITA', 3, dob.add(const Duration(days: 550))),
+                  given('DEWORM', 2, dob.add(const Duration(days: 550)))],
+        today: dob.add(const Duration(days: 560)), categories: both);
+      expect(card.isComplete, isTrue);
+    });
+  });
 }

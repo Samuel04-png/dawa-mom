@@ -23,9 +23,16 @@ class BookingBottomSheetWidget extends StatefulWidget {
   const BookingBottomSheetWidget({
     super.key,
     this.initialClinicId,
+    this.appointmentType = 'maternal_health',
+    this.initialReason,
   });
 
   final String? initialClinicId;
+
+  /// Child health visits use 'child_immunization' and a prefilled reason that
+  /// lists the doses due, so the clinic sees what the visit is for.
+  final String appointmentType;
+  final String? initialReason;
 
   @override
   State<BookingBottomSheetWidget> createState() =>
@@ -67,6 +74,7 @@ class _BookingBottomSheetWidgetState extends State<BookingBottomSheetWidget> {
   @override
   void initState() {
     super.initState();
+    _reasonController.text = widget.initialReason ?? '';
     _clinicianDirectory = SupabaseClinicianDirectoryRepository();
     _appointments = AppointmentRepository(
       clinicianDirectory: _clinicianDirectory,
@@ -299,6 +307,7 @@ class _BookingBottomSheetWidgetState extends State<BookingBottomSheetWidget> {
         date: _selectedDate,
         slot: slot,
         reason: _reasonController.text,
+        appointmentType: widget.appointmentType,
         idempotencyKey: _idempotencyKey,
         service: _selectedService,
         paymentMethod:
