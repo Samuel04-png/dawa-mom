@@ -4,6 +4,11 @@ import 'package:dawa_mom/features/child_health/presentation/dawa_baby_overview.d
 import 'package:dawa_mom/features/home/domain/dawa_home_presentation.dart';
 import 'package:dawa_mom/features/period_tracker/domain/period_cycle_summary.dart';
 import 'package:dawa_mom/features/profile/data/health_profile_repository.dart';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dawa_mom/features/child_health/domain/who_growth.dart';
+import 'package:dawa_mom/features/child_health/presentation/dawa_child_growth_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -150,5 +155,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('baby-empty-state')), findsOneWidget);
     expect(find.text('Has your baby arrived?'), findsOneWidget);
+  });
+
+  testWidgets('growth below −2 SD gets a calm message for the mother',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 1000);
+    addTearDown(tester.view.reset);
+    final reference = WhoGrowthReference.fromJson(
+      jsonDecode(File('assets/who_growth/who_growth_lms.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
+    final dob = DateTime(2026, 5, 1);
+    final on = DateTime(2026, 11, 1);
+    final ageDays = on.difference(dob).inDays.toDouble();
+    final child = ChildProfile(
+      id: 'c', name: 'Amara', sex: ChildSex.female, dateOfBirth: dob);
+    final low = reference.lms(GrowthIndicator.weightForAge, ChildSex.female, ageDays)!
+        .valueAt(-2.4);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: DawaChildGrowthSection(
+            child: child,
+            today: DateTime(2026, 11, 30),
+            reference: reference,
+            measurements: [
+              GrowthMeasurement(id: 'g', childId: 'c', measuredOn: on,
+                  weightKg: double.parse(low.toStringAsFixed(2)), muacCm: 11.2),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Below the expected range'), findsOneWidget);
+    expect(find.byKey(const ValueKey('baby-growth-chart-weightForAge')),
+        findsOneWidget);
+    // MUAC is a plain value for the mother, never a colour zone.
+    expect(find.textContaining('MUAC 11.2 cm'), findsOneWidget);
+    expect(find.textContaining('red'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
