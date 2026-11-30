@@ -221,8 +221,8 @@ abstract final class DawaHomePresentationMapper {
 String _babyMessage(DawaHomeBabySummary baby) {
   if (baby.overdueCount > 0) {
     return baby.overdueCount == 1
-        ? '1 vaccine is past its date. Visit your clinic when you can.'
-        : '${baby.overdueCount} vaccines are past their date. Visit your clinic when you can.';
+        ? '1 vaccine is past its date. Visit your clinic.'
+        : '${baby.overdueCount} vaccines are past their date. Visit your clinic.';
   }
   if (baby.scheduleComplete) {
     return 'All routine vaccines recorded. Keep up growth checks.';

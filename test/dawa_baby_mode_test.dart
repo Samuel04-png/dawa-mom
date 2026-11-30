@@ -95,7 +95,7 @@ void main() {
       ),
     );
     expect(presentation.message,
-        '2 vaccines are past their date. Visit your clinic when you can.');
+        '2 vaccines are past their date. Visit your clinic.');
   });
 
   testWidgets('a mother with two children can switch between them at 320px',
