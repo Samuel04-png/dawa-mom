@@ -129,3 +129,21 @@ Strings containing `$…` are templates; translate the fixed words around the va
 | Review health profile |  |  |  |  |
 | Following your baby’s health |  |  |  |  |
 | I’ve had my baby |  |  |  |  |
+| Vitamin A and deworming |  |  |  |  |
+| Every 6 months until age 5 |  |  |  |  |
+| Next round |  |  |  |  |
+| Not recorded |  |  |  |  |
+| Clinic visit booked |  |  |  |  |
+| Visit not recorded |  |  |  |  |
+| Your visit on |  |  |  |  |
+| was missed. You can book again. |  |  |  |  |
+| Book again |  |  |  |  |
+| Book a clinic visit |  |  |  |  |
+| Child health visit for |  |  |  |  |
+| Clinic visit coming up |  |  |  |  |
+| Clinic visit to catch up |  |  |  |  |
+| Birth dose window passed. Ask your clinic. |  |  |  |  |
+| Usual age has passed. Ask your clinic. |  |  |  |  |
+| Ask your clinic |  |  |  |  |
+| Due |  |  |  |  |
+| Vaccines due now |  |  |  |  |

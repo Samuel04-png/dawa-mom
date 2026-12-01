@@ -1,7 +1,10 @@
 import '/localization/dawa_localized_material.dart';
 import 'package:go_router/go_router.dart';
 
+import '/components/booking_bottom_sheet/booking_bottom_sheet_widget.dart';
 import '/design_system/dawa_components.dart';
+import '/features/appointments/domain/appointment.dart';
+import '/features/appointments/presentation/dawa_booking_success_dialog.dart';
 import '/design_system/dawa_design_tokens.dart';
 import '/features/child_health/data/child_health_repository.dart';
 import '/features/child_health/domain/child_age.dart';
@@ -42,6 +45,46 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
 
   Future<void> _addChild() async {
     await showDawaRecordBirthSheet(context, repository: widget.repository);
+  }
+
+  /// Books a clinic visit for the next doses through the existing booking
+  /// sheet, then links the appointment to this child.
+  Future<void> _bookVisit(
+    ChildProfile child,
+    ChildVaccineCard vaccines,
+    ChildVaccineCard supplements,
+  ) async {
+    final next = vaccines.next ?? supplements.next;
+    final doses = [
+      for (final dose in vaccines.nextVisit) dose.entry.doseLabel,
+      for (final dose in supplements.nextVisit)
+        if (next != null && !dose.dueDate.isAfter(next.dueDate.add(const Duration(days: 30))))
+          dose.entry.doseLabel,
+    ];
+    final reason = doses.isEmpty
+        ? 'Child health visit for ${child.name}'
+        : 'Child health visit for ${child.name}: ${doses.join(', ')}';
+    final result = await showModalBottomSheet<AppointmentBookingResult>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BookingBottomSheetWidget(
+        appointmentType: 'child_immunization',
+        initialReason: reason,
+      ),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await (widget.repository ?? ChildHealthRepository()).linkVisit(
+        appointmentId: result.appointment.id,
+        childId: child.id,
+      );
+    } catch (_) {
+      // The visit is booked either way; only the baby-card link is missing.
+    }
+    if (!mounted) return;
+    await showDawaBookingSuccessDialog(context, result.appointment, result: result);
   }
 
   Future<void> _editChild(ChildProfile child) async {
@@ -86,7 +129,18 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
           ),
         ],
         const SizedBox(height: DawaSpacing.md),
-        _BabySummaryCard(child: child, card: card, today: _today),
+        _BabySummaryCard(
+          child: child,
+          card: card,
+          today: _today,
+          upcomingVisit: snapshot.upcomingVisitFor(child, _today),
+          missedVisit: snapshot.missedVisitFor(child, _today),
+          onBookVisit: () => _bookVisit(
+            child,
+            card,
+            snapshot.supplementCardFor(child, _today),
+          ),
+        ),
         const SizedBox(height: DawaSpacing.lg),
         DawaSectionHeader(
           title: 'Vaccination card',
@@ -96,6 +150,11 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
         ),
         const SizedBox(height: DawaSpacing.sm),
         _VaccineCardList(card: card),
+        const SizedBox(height: DawaSpacing.lg),
+        _SupplementSection(
+          card: snapshot.supplementCardFor(child, _today),
+          ageDays: _today.difference(child.dateOfBirth).inDays,
+        ),
         const SizedBox(height: DawaSpacing.lg),
         DawaChildGrowthSection(
           child: child,
@@ -185,11 +244,17 @@ class _BabySummaryCard extends StatelessWidget {
     required this.child,
     required this.card,
     required this.today,
+    required this.onBookVisit,
+    this.upcomingVisit,
+    this.missedVisit,
   });
 
   final ChildProfile child;
   final ChildVaccineCard card;
   final DateTime today;
+  final VoidCallback onBookVisit;
+  final ChildVisit? upcomingVisit;
+  final ChildVisit? missedVisit;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +321,37 @@ class _BabySummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: DawaSpacing.md),
           _NextDoseBlock(card: card),
+          if (active) ...[
+            const SizedBox(height: DawaSpacing.sm),
+            if (upcomingVisit != null)
+              _NoticeRow(
+                key: const ValueKey('baby-visit-booked'),
+                icon: Icons.event_available_rounded,
+                color: DawaColors.greenDark,
+                title: 'Clinic visit booked',
+                message: localizations.formatMediumDate(upcomingVisit!.date),
+              )
+            else ...[
+              if (missedVisit != null) ...[
+                _NoticeRow(
+                  key: const ValueKey('baby-visit-missed'),
+                  icon: Icons.event_busy_rounded,
+                  color: DawaColors.warning,
+                  title: 'Visit not recorded',
+                  message:
+                      '${context.tr('Your visit on')} ${localizations.formatMediumDate(missedVisit!.date)} ${context.tr('was missed. You can book again.')}',
+                ),
+                const SizedBox(height: DawaSpacing.xs),
+              ],
+              DawaCompactButton(
+                key: const ValueKey('baby-book-visit'),
+                label: missedVisit != null ? 'Book again' : 'Book a clinic visit',
+                icon: Icons.calendar_month_rounded,
+                filled: true,
+                onPressed: onBookVisit,
+              ),
+            ],
+          ],
         ],
       ),
     );
@@ -309,7 +405,9 @@ class _NextDoseBlock extends StatelessWidget {
       icon: Icons.vaccines_rounded,
       color: DawaColors.primary,
       title: dueToday
-          ? 'Vaccines due today'
+          ? (next.dueDate == card.today
+              ? 'Vaccines due today'
+              : 'Vaccines due now')
           : 'Next vaccines · ${localizations.formatMediumDate(next.dueDate)}',
       message: visit.map((dose) => dose.entry.doseLabel).join(', '),
     );
@@ -359,9 +457,13 @@ class _NoticeRow extends StatelessWidget {
 }
 
 class _VaccineCardList extends StatelessWidget {
-  const _VaccineCardList({required this.card});
+  const _VaccineCardList({required this.card, this.groups, this.listKey});
 
   final ChildVaccineCard card;
+
+  /// A subset of [ChildVaccineCard.groups] to show; all groups when null.
+  final List<VaccineAgeGroup>? groups;
+  final Key? listKey;
 
   @override
   Widget build(BuildContext context) {
@@ -374,9 +476,9 @@ class _VaccineCardList extends StatelessWidget {
     }
     final localizations = MaterialLocalizations.of(context);
     return Column(
-      key: const ValueKey('baby-vaccine-card'),
+      key: listKey ?? const ValueKey('baby-vaccine-card'),
       children: [
-        for (final group in card.groups) ...[
+        for (final group in groups ?? card.groups) ...[
           DawaCard(
             padding: const EdgeInsets.fromLTRB(
               DawaSpacing.md,
@@ -404,7 +506,7 @@ class _VaccineCardList extends StatelessWidget {
                 const SizedBox(height: DawaSpacing.xxs),
                 for (var i = 0; i < group.doses.length; i++) ...[
                   if (i > 0) Divider(height: 1, color: DawaColors.line),
-                  _DoseRow(dose: group.doses[i]),
+                  _DoseRow(dose: group.doses[i], today: card.today),
                 ],
               ],
             ),
@@ -417,9 +519,10 @@ class _VaccineCardList extends StatelessWidget {
 }
 
 class _DoseRow extends StatelessWidget {
-  const _DoseRow({required this.dose});
+  const _DoseRow({required this.dose, required this.today});
 
   final VaccineDoseView dose;
+  final DateTime today;
 
   @override
   Widget build(BuildContext context) {
@@ -439,12 +542,22 @@ class _DoseRow extends StatelessWidget {
       VaccineDoseStatus.dueToday => (
           Icons.today_rounded,
           DawaColors.primary,
-          'Due today',
+          dose.dueDate == today ? 'Due today' : 'Due',
         ),
       VaccineDoseStatus.upcoming => (
           Icons.radio_button_unchecked_rounded,
           DawaColors.muted,
           'Upcoming',
+        ),
+      VaccineDoseStatus.missed => (
+          Icons.remove_circle_outline_rounded,
+          DawaColors.muted,
+          'Not recorded',
+        ),
+      VaccineDoseStatus.windowPassed => (
+          Icons.help_outline_rounded,
+          DawaColors.muted,
+          'Ask your clinic',
         ),
     };
     final detail = record != null
@@ -452,7 +565,12 @@ class _DoseRow extends StatelessWidget {
             localizations.formatMediumDate(record.dateGiven),
             if (record.facilityName != null) record.facilityName!,
           ].join(' · ')
-        : dose.status == VaccineDoseStatus.overdue
+        : dose.status == VaccineDoseStatus.windowPassed
+            ? context.tr(dose.entry.ageInDays == 0 && dose.entry.vaccineCode != 'BCG'
+                ? 'Birth dose window passed. Ask your clinic.'
+                : 'Usual age has passed. Ask your clinic.')
+            : dose.status == VaccineDoseStatus.overdue ||
+                dose.status == VaccineDoseStatus.missed
             ? '${context.tr('Was due')} ${localizations.formatMediumDate(dose.dueDate)}'
             : dose.entry.vaccineName;
     return Semantics(
@@ -547,4 +665,44 @@ class _BabyEmptyState extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Vitamin A and deworming rounds. Only past rounds and the next one are
+/// listed, so a newborn's card does not fill with rounds years away.
+class _SupplementSection extends StatelessWidget {
+  const _SupplementSection({required this.card, required this.ageDays});
+
+  final ChildVaccineCard card;
+  final int ageDays;
+
+  @override
+  Widget build(BuildContext context) {
+    if (card.isEmpty) return const SizedBox.shrink();
+    final groups = card.groups;
+    final shown = <VaccineAgeGroup>[];
+    for (final group in groups) {
+      shown.add(group);
+      if (group.ageInDays > ageDays) break;
+    }
+    final next = card.next;
+    final localizations = MaterialLocalizations.of(context);
+    return Column(
+      key: const ValueKey('baby-supplements'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DawaSectionHeader(
+          title: 'Vitamin A and deworming',
+          subtitle: next == null
+              ? 'Every 6 months until age 5'
+              : 'Next round ${localizations.formatMediumDate(next.dueDate)}',
+        ),
+        const SizedBox(height: DawaSpacing.sm),
+        _VaccineCardList(
+          card: card,
+          groups: shown,
+          listKey: const ValueKey('baby-supplement-card'),
+        ),
+      ],
+    );
+  }
 }

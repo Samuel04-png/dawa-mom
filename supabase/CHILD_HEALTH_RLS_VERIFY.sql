@@ -290,6 +290,35 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Phase 2 (202611300004): supplements are schedule data; visit links are
+-- owner-only.
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-0000-0000-000000000002', true);
+do $$
+declare
+  child uuid := (select id from verify_ids where name = 'child');
+begin
+  if (select count(*) from public.child_vaccine_schedule
+      where category in ('vitamin_a', 'deworming')) <> 17 then
+    raise exception 'Vitamin A and deworming rounds are not all visible';
+  end if;
+  begin
+    perform public.link_child_appointment(gen_random_uuid(), child);
+    raise exception 'Another mother linked a visit to a child that is not hers';
+  exception when no_data_found then null;
+  end;
+  begin
+    insert into public.child_appointment_links (appointment_id, child_id, patient_id)
+    values (gen_random_uuid(), child, auth.uid());
+    raise exception 'A visit link was inserted directly';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+reset role;
+
 select 'CHILD_HEALTH_RLS_VERIFY passed' as result;
 
 rollback;

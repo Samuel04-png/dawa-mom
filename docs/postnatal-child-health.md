@@ -95,3 +95,47 @@ preferences (`child_health_notifications`, default on) and is idempotent.
 
 New strings use the existing localisation mechanism but are English until a
 native speaker reviews them: `docs/postnatal-translation-review.md`.
+
+## Phase 2 (migration `202611300004_add_child_supplements_and_visit_links.sql`)
+
+### Vitamin A and deworming
+
+`child_vaccine_schedule.category` is now `vaccine`, `vitamin_a` or `deworming`.
+The seeded rounds are vitamin A at 6 months (100,000 IU) and then every 6 months
+to 54 months (200,000 IU), and deworming every 6 months from 12 to 54 months.
+**Verify both against current Zambia Child Health Week guidance before
+release.** Clinicians record them through the same RPC and sync events as
+vaccines, so no new event types exist.
+
+The Baby tab lists them under "Vitamin A and deworming", showing past rounds
+and the next one. A round that was skipped becomes "Not recorded" (`missed`)
+once the next round is due, rather than staying overdue. "Schedule complete"
+counts vaccines only. Reminders cover both, with product-neutral wording.
+
+### Booking the next clinic visit
+
+The baby summary card offers **Book a clinic visit**. It opens the existing
+booking sheet with `appointment_type = 'child_immunization'` and a reason that
+lists the doses due. After booking, `link_child_appointment` stores the link in
+the owner-only `child_appointment_links` table. Appointments themselves are
+unchanged, because patients may only cancel them. The card then shows "Clinic
+visit booked", or "Visit not recorded … Book again" once the date passes without
+the visit being completed. The appointment reaches DawaClinician through the
+existing appointment sync.
+
+## Clinical defaults applied 2026-12-01 (pending Dr Kalisto's review)
+
+Applied by migration `202612010001_apply_clinical_schedule_defaults.sql` (both projects) and in code. Dr Kalisto had not yet replied, so Samuel asked for researched defaults.
+
+| Item | Default | Source |
+| --- | --- | --- |
+| Malaria vaccine | **Active**: 4 doses at 6, 7, 8 and 18 months, labelled "Malaria vaccine". Sources name different products (R21/Matrix-M vs RTS,S). Zambia launched it on 27 Oct 2025 in 83 of 88 target districts, with the remaining 5 in 2026, so there is no district targeting. | [WHO AFRO](https://www.afro.who.int/countries/zambia/news/zambia-launches-malaria-vaccine-protect-over-half-million-children), [Gavi](https://www.gavi.org/vaccineswork/zambia-rolls-out-malaria-vaccine-and-not-moment-too-soon) |
+| IPV 2, OPV 4 | **Inactive**. No Zambian source confirms them. | none |
+| Overdue | Mothers see "Due" until 14 days after the due date, then "Overdue". Clinicians see overdue from the day after. Mother reminders follow the 14-day rule. | Product decision |
+| OPV 0 | Birth dose, given only in the first 14 days. After day 14 the mother sees "Birth dose window passed. Ask your clinic." It is not counted as overdue. | [WHO Table 1, Jan 2025](https://cdn.who.int/media/docs/default-source/immunization/immunization_schedules/table_1_january_2025_web_english.pdf) |
+| BCG | Catch-up allowed up to 12 months, then "window passed". | WHO Table 1, Jan 2025 |
+| MUAC | Red < 11.5 cm, yellow 11.5 to < 12.5 cm, green ≥ 12.5 cm. Clinicians see the zones; mothers see the number only. | WHO/UNICEF joint statement (2009); Zambia IMAM |
+| Vitamin A | 100,000 IU at 6–11 months, then 200,000 IU every 6 months from 12 to 59 months. | Zambia Child Health Week rounds |
+| Deworming | Every 6 months from 12 to 59 months: albendazole 200 mg under 24 months, 400 mg from 24 months. | Zambia Child Health Week rounds |
+
+`child_vaccine_schedule.max_age_in_days` holds each dose's window (OPV 0 = 14 days, BCG = 365 days). All of these remain data or constants, so Dr Kalisto's answers can still change them.

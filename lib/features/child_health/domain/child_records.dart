@@ -58,6 +58,16 @@ class ChildProfile {
   }
 }
 
+/// Vaccines and the six-monthly supplements share one schedule table.
+enum ChildScheduleCategory { vaccine, vitaminA, deworming }
+
+ChildScheduleCategory childScheduleCategoryFrom(Object? value) =>
+    switch (value?.toString()) {
+      'vitamin_a' => ChildScheduleCategory.vitaminA,
+      'deworming' => ChildScheduleCategory.deworming,
+      _ => ChildScheduleCategory.vaccine,
+    };
+
 @immutable
 class VaccineScheduleEntry {
   const VaccineScheduleEntry({
@@ -67,8 +77,15 @@ class VaccineScheduleEntry {
     required this.doseLabel,
     required this.ageInDays,
     required this.displayOrder,
+    this.category = ChildScheduleCategory.vaccine,
+    this.maxAgeInDays,
   });
 
+  final ChildScheduleCategory category;
+
+  /// Oldest age at which the dose may still be given; null means no limit.
+  final int? maxAgeInDays;
+  bool get isSupplement => category != ChildScheduleCategory.vaccine;
   final String vaccineCode;
   final String vaccineName;
   final int doseNumber;
@@ -93,6 +110,8 @@ class VaccineScheduleEntry {
       doseLabel: row['dose_label']?.toString() ?? '$code $dose',
       ageInDays: age,
       displayOrder: _int(row['display_order']) ?? 0,
+      category: childScheduleCategoryFrom(row['category']),
+      maxAgeInDays: _int(row['max_age_in_days']),
     );
   }
 }
@@ -219,4 +238,29 @@ int? _int(Object? value) =>
 String? _text(Object? value) {
   final text = value?.toString().trim() ?? '';
   return text.isEmpty ? null : text;
+}
+
+/// A clinic visit the mother booked for a child (existing appointments,
+/// linked through `child_appointment_links`).
+@immutable
+class ChildVisit {
+  const ChildVisit({
+    required this.appointmentId,
+    required this.childId,
+    required this.date,
+    required this.status,
+  });
+
+  final String appointmentId;
+  final String childId;
+  final DateTime date;
+  final String status;
+
+  bool get isOpen => const {'pending', 'confirmed', 'rescheduled'}.contains(status);
+
+  /// The date passed without the visit being completed or cancelled.
+  bool missedOn(DateTime today) =>
+      status == 'missed' || (isOpen && date.isBefore(today));
+
+  bool upcomingOn(DateTime today) => isOpen && !date.isBefore(today);
 }

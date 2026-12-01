@@ -41,7 +41,7 @@ class ChildHealthRepository {
         () => _client
             .from('child_vaccine_schedule')
             .select(
-              'vaccine_code,vaccine_name,dose_number,dose_label,age_in_days,display_order,active',
+              'vaccine_code,vaccine_name,dose_number,dose_label,age_in_days,display_order,active,category,max_age_in_days',
             )
             .eq('active', true)
             .order('display_order'),
@@ -65,6 +65,7 @@ class ChildHealthRepository {
             .isFilter('voided_at', null)
             .order('measured_on'),
       ),
+      _loadVisits(ids),
     ]);
 
     List<Map<String, dynamic>> maps(dynamic value) => (value as List)
@@ -86,7 +87,58 @@ class ChildHealthRepository {
           .map(GrowthMeasurement.fromMap)
           .whereType<GrowthMeasurement>()
           .toList(),
+      visits: results[3] as List<ChildVisit>,
     );
+  }
+
+  /// Visits are optional context: a failure never hides the vaccine card.
+  Future<List<ChildVisit>> _loadVisits(List<String> childIds) async {
+    try {
+      final links = await SupabaseDatabase.instance.runWithFreshSession(
+        () => _client
+            .from('child_appointment_links')
+            .select('appointment_id,child_id')
+            .inFilter('child_id', childIds),
+      );
+      final byAppointment = {
+        for (final row in (links as List).whereType<Map>())
+          row['appointment_id'].toString(): row['child_id'].toString(),
+      };
+      if (byAppointment.isEmpty) return const [];
+      final rows = await SupabaseDatabase.instance.runWithFreshSession(
+        () => _client
+            .from('appointments')
+            .select('id,appointment_date,status')
+            .inFilter('id', byAppointment.keys.toList()),
+      );
+      return [
+        for (final row in (rows as List).whereType<Map>())
+          if (parseChildDate(row['appointment_date']) != null)
+            ChildVisit(
+              appointmentId: row['id'].toString(),
+              childId: byAppointment[row['id'].toString()]!,
+              date: parseChildDate(row['appointment_date'])!,
+              status: row['status']?.toString() ?? 'pending',
+            ),
+      ]..sort((a, b) => a.date.compareTo(b.date));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Links a visit booked from the vaccine card to the child it is for.
+  Future<void> linkVisit({required String appointmentId, required String childId}) async {
+    try {
+      await SupabaseDatabase.instance.runWithFreshSession(
+        () => _client.rpc('link_child_appointment', params: {
+          'p_appointment_id': appointmentId,
+          'p_child_id': childId,
+        }),
+      );
+      notifyChanged();
+    } on PostgrestException catch (error) {
+      throw ChildHealthException(_message(error));
+    }
   }
 
   Future<String> recordBirth(ChildBirthDetails details) async {
@@ -198,18 +250,36 @@ class ChildHealthSnapshot {
     required this.schedule,
     required this.immunizations,
     required this.measurements,
+    this.visits = const [],
   });
 
   const ChildHealthSnapshot.empty()
       : children = const [],
         schedule = const [],
         immunizations = const [],
-        measurements = const [];
+        measurements = const [],
+        visits = const [];
 
   final List<ChildProfile> children;
   final List<VaccineScheduleEntry> schedule;
   final List<ImmunizationRecord> immunizations;
   final List<GrowthMeasurement> measurements;
+  final List<ChildVisit> visits;
+
+  ChildVisit? upcomingVisitFor(ChildProfile child, DateTime today) {
+    for (final visit in visits) {
+      if (visit.childId == child.id && visit.upcomingOn(today)) return visit;
+    }
+    return null;
+  }
+
+  ChildVisit? missedVisitFor(ChildProfile child, DateTime today) {
+    ChildVisit? latest;
+    for (final visit in visits) {
+      if (visit.childId == child.id && visit.missedOn(today)) latest = visit;
+    }
+    return latest;
+  }
 
   bool get hasChildren => children.isNotEmpty;
 
@@ -229,6 +299,21 @@ class ChildHealthSnapshot {
         schedule: schedule,
         records: immunizations,
         today: today,
+        overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
+      );
+
+  /// Vitamin A and deworming rounds for the same child.
+  ChildVaccineCard supplementCardFor(ChildProfile child, DateTime today) =>
+      ChildVaccineCard.build(
+        child: child,
+        schedule: schedule,
+        records: immunizations,
+        today: today,
+        categories: const {
+          ChildScheduleCategory.vitaminA,
+          ChildScheduleCategory.deworming,
+        },
+        overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
       );
 
   List<GrowthMeasurement> measurementsFor(ChildProfile child) => measurements

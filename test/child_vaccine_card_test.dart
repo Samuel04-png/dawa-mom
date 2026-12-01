@@ -204,4 +204,89 @@ void main() {
       expect(details(length: 70).validate(now), isNotNull);
     });
   });
+
+  group('vitamin A and deworming', () {
+    List<VaccineScheduleEntry> supplements() => [
+          for (final (n, age) in const [(1, 183), (2, 365), (3, 548)])
+            VaccineScheduleEntry(
+              vaccineCode: 'VITA', vaccineName: 'Vitamin A', doseNumber: n,
+              doseLabel: 'Vitamin A $n', ageInDays: age, displayOrder: 300 + n,
+              category: ChildScheduleCategory.vitaminA),
+          for (final (n, age) in const [(1, 365), (2, 548)])
+            VaccineScheduleEntry(
+              vaccineCode: 'DEWORM', vaccineName: 'Albendazole', doseNumber: n,
+              doseLabel: 'Deworming $n', ageInDays: age, displayOrder: 400 + n,
+              category: ChildScheduleCategory.deworming),
+        ];
+    const both = {ChildScheduleCategory.vitaminA, ChildScheduleCategory.deworming};
+
+    test('supplements stay out of the vaccine card', () {
+      final card = ChildVaccineCard.build(
+        child: baby(dob), schedule: [...seededSchedule(), ...supplements()],
+        records: const [], today: dob);
+      expect(card.doses.any((d) => d.entry.isSupplement), isFalse);
+    });
+
+    test('a skipped round is missed once the next round is due', () {
+      final card = ChildVaccineCard.build(
+        child: baby(dob), schedule: supplements(), records: const [],
+        today: dob.add(const Duration(days: 370)), categories: both);
+      final byLabel = {for (final d in card.doses) d.entry.doseLabel: d.status};
+      expect(byLabel['Vitamin A 1'], VaccineDoseStatus.missed);
+      expect(byLabel['Vitamin A 2'], VaccineDoseStatus.overdue);
+      expect(byLabel['Deworming 1'], VaccineDoseStatus.overdue);
+      expect(card.next!.entry.doseLabel, 'Vitamin A 2');
+      expect(card.nextVisit.map((d) => d.entry.doseLabel),
+          ['Vitamin A 2', 'Deworming 1']);
+    });
+
+    test('given rounds and missed history count as complete', () {
+      final card = ChildVaccineCard.build(
+        child: baby(dob), schedule: supplements(),
+        records: [given('VITA', 3, dob.add(const Duration(days: 550))),
+                  given('DEWORM', 2, dob.add(const Duration(days: 550)))],
+        today: dob.add(const Duration(days: 560)), categories: both);
+      expect(card.isComplete, isTrue);
+    });
+  });
+
+  group('clinical defaults (2026-12-01)', () {
+    List<VaccineScheduleEntry> birth() => const [
+          VaccineScheduleEntry(vaccineCode: 'BCG', vaccineName: 'BCG', doseNumber: 1, doseLabel: 'BCG',
+              ageInDays: 0, displayOrder: 10, maxAgeInDays: 365),
+          VaccineScheduleEntry(vaccineCode: 'OPV', vaccineName: 'Polio (OPV)', doseNumber: 0, doseLabel: 'OPV 0',
+              ageInDays: 0, displayOrder: 20, maxAgeInDays: 14),
+          VaccineScheduleEntry(vaccineCode: 'PENTA', vaccineName: 'Pentavalent', doseNumber: 1, doseLabel: 'Penta 1',
+              ageInDays: 42, displayOrder: 40),
+        ];
+
+    test('mothers see Due for 14 days after the due date, clinicians see Overdue', () {
+      final on = dob.add(const Duration(days: 50)); // Penta 1 due 8 days ago
+      final mother = ChildVaccineCard.build(child: baby(dob), schedule: birth(),
+          records: [given('BCG', 1, dob), given('OPV', 0, dob)], today: on,
+          overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays);
+      final clinician = ChildVaccineCard.build(child: baby(dob), schedule: birth(),
+          records: [given('BCG', 1, dob), given('OPV', 0, dob)], today: on);
+      expect(mother.overdue, isEmpty);
+      expect(mother.next!.status, VaccineDoseStatus.dueToday);
+      expect(clinician.overdue.map((d) => d.entry.doseLabel), ['Penta 1']);
+      final later = ChildVaccineCard.build(child: baby(dob), schedule: birth(),
+          records: [given('BCG', 1, dob), given('OPV', 0, dob)],
+          today: dob.add(const Duration(days: 57)),
+          overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays);
+      expect(later.overdue.map((d) => d.entry.doseLabel), ['Penta 1']);
+    });
+
+    test('OPV 0 window passes after 14 days; BCG stays a catch-up to 12 months', () {
+      final card = ChildVaccineCard.build(child: baby(dob), schedule: birth(), records: const [],
+          today: dob.add(const Duration(days: 20)));
+      final byLabel = {for (final d in card.doses) d.entry.doseLabel: d.status};
+      expect(byLabel['OPV 0'], VaccineDoseStatus.windowPassed);
+      expect(byLabel['BCG'], VaccineDoseStatus.overdue);
+      expect(card.overdue.map((d) => d.entry.doseLabel), ['BCG']);
+      final yearOld = ChildVaccineCard.build(child: baby(dob), schedule: birth(), records: const [],
+          today: dob.add(const Duration(days: 400)));
+      expect(yearOld.doses.first.status, VaccineDoseStatus.windowPassed);
+    });
+  });
 }
