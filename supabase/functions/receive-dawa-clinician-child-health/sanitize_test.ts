@@ -87,3 +87,23 @@ Deno.test('accepts a clinician-created child for a known mother', () => {
   assert(event);
   assertEquals(event.payload.sex, 'female');
 });
+
+Deno.test('passes a valid Child Health ID and drops a malformed one', () => {
+  const base = {
+    event_id: ids.event,
+    event_type: 'child.upsert',
+    clinician_child_id: ids.child,
+    source_mother_id: ids.record,
+    name: 'Synthetic Baby',
+    sex: 'female',
+    date_of_birth: '2026-11-01',
+  };
+  assertEquals(
+    sanitizeChildHealthEvent({ ...base, child_health_id: 'dwc-7kqm-x3pa' })?.payload.child_health_id,
+    'DWC-7KQM-X3PA',
+  );
+  assertEquals(
+    sanitizeChildHealthEvent({ ...base, child_health_id: 'Jane Banda 2026' })?.payload.child_health_id,
+    null,
+  );
+});

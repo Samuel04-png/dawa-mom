@@ -147,3 +147,6 @@ Strings containing `$…` are templates; translate the fixed words around the va
 | Ask your clinic |  |  |  |  |
 | Due |  |  |  |  |
 | Vaccines due now |  |  |  |  |
+| Child Health ID |  |  |  |  |
+| Show this at the clinic so your health worker opens the right card. |  |  |  |  |
+| Show this to your health worker |  |  |  |  |

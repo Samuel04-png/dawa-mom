@@ -21,6 +21,7 @@ class ChildProfile {
     this.birthWeightKg,
     this.birthLengthCm,
     this.placeOfBirth,
+    this.childHealthId,
     this.enteredByMother = true,
   });
 
@@ -31,6 +32,9 @@ class ChildProfile {
   final double? birthWeightKg;
   final double? birthLengthCm;
   final String? placeOfBirth;
+
+  /// Opaque ID shown as a QR code; see ChildHealthId.
+  final String? childHealthId;
 
   /// Clinic-created children can only be corrected by a health worker.
   final bool enteredByMother;
@@ -53,6 +57,7 @@ class ChildProfile {
       birthWeightKg: _double(row['birth_weight_kg']),
       birthLengthCm: _double(row['birth_length_cm']),
       placeOfBirth: _text(row['place_of_birth']),
+      childHealthId: _text(row['child_health_id']),
       enteredByMother: (row['source']?.toString() ?? 'dawa_mom') == 'dawa_mom',
     );
   }

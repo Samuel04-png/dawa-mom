@@ -58,6 +58,7 @@ export function sanitizeChildHealthEvent(input: unknown): SanitizedEvent | null 
         birth_weight_kg: number(input.birth_weight_kg, 0.3, 7),
         birth_length_cm: number(input.birth_length_cm, 20, 65),
         place_of_birth: bounded(input.place_of_birth, 120),
+        child_health_id: childHealthId(input.child_health_id),
       },
     };
   }
@@ -169,4 +170,12 @@ function number(value: unknown, min: number, max: number): number | null {
   if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : null;
+}
+
+/** Opaque Child Health ID (no personal data), e.g. DWC-7KQM-X3PA. */
+export function childHealthId(value: unknown): string | null {
+  const candidate = text(value)?.toUpperCase() ?? null;
+  return candidate && /^DWC-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/.test(candidate)
+    ? candidate
+    : null;
 }

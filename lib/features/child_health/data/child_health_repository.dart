@@ -23,7 +23,7 @@ class ChildHealthRepository {
       () => _client
           .from('children')
           .select(
-            'id,name,sex,date_of_birth,birth_weight_kg,birth_length_cm,place_of_birth,source',
+            'id,name,sex,date_of_birth,birth_weight_kg,birth_length_cm,place_of_birth,source,child_health_id',
           )
           .isFilter('archived_at', null)
           .order('date_of_birth', ascending: false),

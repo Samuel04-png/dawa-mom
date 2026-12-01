@@ -1,13 +1,16 @@
 import '/localization/dawa_localized_material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '/components/booking_bottom_sheet/booking_bottom_sheet_widget.dart';
 import '/design_system/dawa_components.dart';
 import '/features/appointments/domain/appointment.dart';
 import '/features/appointments/presentation/dawa_booking_success_dialog.dart';
 import '/design_system/dawa_design_tokens.dart';
+import '/design_system/dawa_page_scaffold.dart';
 import '/features/child_health/data/child_health_repository.dart';
 import '/features/child_health/domain/child_age.dart';
+import '/features/child_health/domain/child_health_id.dart';
 import '/features/child_health/domain/child_records.dart';
 import '/features/child_health/domain/child_vaccine_card.dart';
 import '/features/child_health/presentation/dawa_child_growth_section.dart';
@@ -141,6 +144,10 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
             snapshot.supplementCardFor(child, _today),
           ),
         ),
+        if (ChildHealthId.isValid(child.childHealthId)) ...[
+          const SizedBox(height: DawaSpacing.sm),
+          _ChildHealthIdCard(id: child.childHealthId!, name: child.name),
+        ],
         const SizedBox(height: DawaSpacing.lg),
         DawaSectionHeader(
           title: 'Vaccination card',
@@ -705,4 +712,81 @@ class _SupplementSection extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The child's QR code. It encodes only the opaque Child Health ID, so a
+/// health worker can open the right card without typing names or dates.
+class _ChildHealthIdCard extends StatelessWidget {
+  const _ChildHealthIdCard({required this.id, required this.name});
+
+  final String id;
+  final String name;
+
+  Future<void> _enlarge(BuildContext context) => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (_) => DawaBottomSheetFrame(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(name, style: context.dawaTitle),
+              const SizedBox(height: DawaSpacing.xxs),
+              Text('Show this to your health worker', style: context.dawaCaption),
+              const SizedBox(height: DawaSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(DawaSpacing.sm),
+                color: Colors.white,
+                child: QrImageView(
+                  data: ChildHealthId.qrPayload(id),
+                  size: 240,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(height: DawaSpacing.sm),
+              SelectableText(id, style: context.dawaTitle.copyWith(letterSpacing: 1.5)),
+            ],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => DawaCard(
+        key: const ValueKey('baby-child-health-id'),
+        onTap: () => _enlarge(context),
+        semanticLabel: 'Child Health ID $id. Tap to show the QR code larger.',
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(DawaRadii.small),
+              ),
+              child: QrImageView(
+                data: ChildHealthId.qrPayload(id),
+                size: 76,
+                padding: EdgeInsets.zero,
+                backgroundColor: Colors.white,
+              ),
+            ),
+            const SizedBox(width: DawaSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Child Health ID', style: context.dawaCaption),
+                  const SizedBox(height: 2),
+                  Text(id, style: context.dawaSectionTitle.copyWith(letterSpacing: 1.2)),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Show this at the clinic so your health worker opens the right card.',
+                    style: context.dawaCaption,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.zoom_out_map_rounded, color: DawaColors.muted, size: 20),
+          ],
+        ),
+      );
 }
