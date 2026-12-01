@@ -95,3 +95,30 @@ preferences (`child_health_notifications`, default on) and is idempotent.
 
 New strings use the existing localisation mechanism but are English until a
 native speaker reviews them: `docs/postnatal-translation-review.md`.
+
+## Phase 2 (migration `202611300004_add_child_supplements_and_visit_links.sql`)
+
+### Vitamin A and deworming
+
+`child_vaccine_schedule.category` is now `vaccine`, `vitamin_a` or `deworming`.
+The seeded rounds are vitamin A at 6 months (100,000 IU) and then every 6 months
+to 54 months (200,000 IU), and deworming every 6 months from 12 to 54 months.
+**Verify both against current Zambia Child Health Week guidance before
+release.** Clinicians record them through the same RPC and sync events as
+vaccines, so no new event types exist.
+
+The Baby tab lists them under "Vitamin A and deworming", showing past rounds
+and the next one. A round that was skipped becomes "Not recorded" (`missed`)
+once the next round is due, rather than staying overdue. "Schedule complete"
+counts vaccines only. Reminders cover both, with product-neutral wording.
+
+### Booking the next clinic visit
+
+The baby summary card offers **Book a clinic visit**. It opens the existing
+booking sheet with `appointment_type = 'child_immunization'` and a reason that
+lists the doses due. After booking, `link_child_appointment` stores the link in
+the owner-only `child_appointment_links` table. Appointments themselves are
+unchanged, because patients may only cancel them. The card then shows "Clinic
+visit booked", or "Visit not recorded … Book again" once the date passes without
+the visit being completed. The appointment reaches DawaClinician through the
+existing appointment sync.
