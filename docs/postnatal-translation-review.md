@@ -142,3 +142,8 @@ Strings containing `$…` are templates; translate the fixed words around the va
 | Child health visit for |  |  |  |  |
 | Clinic visit coming up |  |  |  |  |
 | Clinic visit to catch up |  |  |  |  |
+| Birth dose window passed. Ask your clinic. |  |  |  |  |
+| Usual age has passed. Ask your clinic. |  |  |  |  |
+| Ask your clinic |  |  |  |  |
+| Due |  |  |  |  |
+| Vaccines due now |  |  |  |  |

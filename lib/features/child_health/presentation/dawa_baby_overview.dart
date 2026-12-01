@@ -405,7 +405,9 @@ class _NextDoseBlock extends StatelessWidget {
       icon: Icons.vaccines_rounded,
       color: DawaColors.primary,
       title: dueToday
-          ? 'Vaccines due today'
+          ? (next.dueDate == card.today
+              ? 'Vaccines due today'
+              : 'Vaccines due now')
           : 'Next vaccines · ${localizations.formatMediumDate(next.dueDate)}',
       message: visit.map((dose) => dose.entry.doseLabel).join(', '),
     );
@@ -504,7 +506,7 @@ class _VaccineCardList extends StatelessWidget {
                 const SizedBox(height: DawaSpacing.xxs),
                 for (var i = 0; i < group.doses.length; i++) ...[
                   if (i > 0) Divider(height: 1, color: DawaColors.line),
-                  _DoseRow(dose: group.doses[i]),
+                  _DoseRow(dose: group.doses[i], today: card.today),
                 ],
               ],
             ),
@@ -517,9 +519,10 @@ class _VaccineCardList extends StatelessWidget {
 }
 
 class _DoseRow extends StatelessWidget {
-  const _DoseRow({required this.dose});
+  const _DoseRow({required this.dose, required this.today});
 
   final VaccineDoseView dose;
+  final DateTime today;
 
   @override
   Widget build(BuildContext context) {
@@ -539,7 +542,7 @@ class _DoseRow extends StatelessWidget {
       VaccineDoseStatus.dueToday => (
           Icons.today_rounded,
           DawaColors.primary,
-          'Due today',
+          dose.dueDate == today ? 'Due today' : 'Due',
         ),
       VaccineDoseStatus.upcoming => (
           Icons.radio_button_unchecked_rounded,
@@ -551,13 +554,22 @@ class _DoseRow extends StatelessWidget {
           DawaColors.muted,
           'Not recorded',
         ),
+      VaccineDoseStatus.windowPassed => (
+          Icons.help_outline_rounded,
+          DawaColors.muted,
+          'Ask your clinic',
+        ),
     };
     final detail = record != null
         ? [
             localizations.formatMediumDate(record.dateGiven),
             if (record.facilityName != null) record.facilityName!,
           ].join(' · ')
-        : dose.status == VaccineDoseStatus.overdue ||
+        : dose.status == VaccineDoseStatus.windowPassed
+            ? context.tr(dose.entry.ageInDays == 0 && dose.entry.vaccineCode != 'BCG'
+                ? 'Birth dose window passed. Ask your clinic.'
+                : 'Usual age has passed. Ask your clinic.')
+            : dose.status == VaccineDoseStatus.overdue ||
                 dose.status == VaccineDoseStatus.missed
             ? '${context.tr('Was due')} ${localizations.formatMediumDate(dose.dueDate)}'
             : dose.entry.vaccineName;

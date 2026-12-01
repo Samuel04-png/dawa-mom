@@ -41,7 +41,7 @@ class ChildHealthRepository {
         () => _client
             .from('child_vaccine_schedule')
             .select(
-              'vaccine_code,vaccine_name,dose_number,dose_label,age_in_days,display_order,active,category',
+              'vaccine_code,vaccine_name,dose_number,dose_label,age_in_days,display_order,active,category,max_age_in_days',
             )
             .eq('active', true)
             .order('display_order'),
@@ -299,6 +299,7 @@ class ChildHealthSnapshot {
         schedule: schedule,
         records: immunizations,
         today: today,
+        overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
       );
 
   /// Vitamin A and deworming rounds for the same child.
@@ -312,6 +313,7 @@ class ChildHealthSnapshot {
           ChildScheduleCategory.vitaminA,
           ChildScheduleCategory.deworming,
         },
+        overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
       );
 
   List<GrowthMeasurement> measurementsFor(ChildProfile child) => measurements
