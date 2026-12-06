@@ -286,7 +286,9 @@ begin
 
   item_status := case new.status
     when 'completed' then 'completed'
-    when 'cancelled', 'declined', 'missed' then 'cancelled'
+    when 'cancelled' then 'cancelled'
+    when 'declined' then 'cancelled'
+    when 'missed' then 'cancelled'
     else 'scheduled'
   end;
   item_completed_at := case when item_status = 'completed' then now() else null end;
