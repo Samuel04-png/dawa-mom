@@ -54,6 +54,21 @@ Deno.test('rejects out-of-range measurements instead of dropping them', () => {
   );
 });
 
+Deno.test('carries head circumference and rejects an implausible one', () => {
+  const base = {
+    event_id: ids.event,
+    event_type: 'child_growth.upsert',
+    clinician_child_id: ids.child,
+    record_id: ids.record,
+    measured_on: '2026-11-30',
+  };
+  const headOnly = sanitizeChildHealthEvent({ ...base, head_circumference_cm: '38.5' });
+  assertEquals(headOnly?.payload.head_circumference_cm, 38.5);
+  assertEquals(headOnly?.payload.weight_kg, null);
+  assertEquals(sanitizeChildHealthEvent({ ...base, weight_kg: 4 })?.payload.head_circumference_cm, null);
+  assertEquals(sanitizeChildHealthEvent({ ...base, weight_kg: 4, head_circumference_cm: 85 }), null);
+});
+
 Deno.test('rejects unknown event types and malformed identifiers', () => {
   assertEquals(
     sanitizeChildHealthEvent({

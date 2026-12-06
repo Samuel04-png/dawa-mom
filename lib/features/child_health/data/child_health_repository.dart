@@ -59,7 +59,7 @@ class ChildHealthRepository {
         () => _client
             .from('child_growth_measurements')
             .select(
-              'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,facility_name,voided_at',
+              'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,head_circumference_cm,facility_name,voided_at',
             )
             .inFilter('child_id', ids)
             .isFilter('voided_at', null)

@@ -161,7 +161,12 @@ begin
       'record_id', 'c4000000-0000-0000-0000-000000000002',
       'measured_on', current_date - 5, 'weight_kg', 3.6,
       'length_height_cm', 52.1, 'measurement_position', 'lying',
+      'head_circumference_cm', 36.2,
       'source_updated_at', now() - interval '1 minute'));
+  if (select head_circumference_cm from public.child_growth_measurements
+      where dawa_clinician_record_id = 'c4000000-0000-0000-0000-000000000002') <> 36.2 then
+    raise exception 'Head circumference was not stored';
+  end if;
 
   -- A wrong entry is voided: kept in history, hidden from the mother.
   perform public.apply_dawa_clinician_child_health_event(
