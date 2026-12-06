@@ -16,6 +16,7 @@ import '/features/settings/dawa_mom_settings_page.dart';
 import '/features/auth/dawa_auth_pages.dart';
 import '/features/games/domain/dawa_health_game.dart';
 import '/features/games/presentation/dawa_games_pages.dart';
+import '/features/learning/presentation/dawa_baby_care_pages.dart';
 import '/features/learning/presentation/dawa_learning_detail_pages.dart';
 import '/features/learning/presentation/dawa_library_page.dart';
 import '/features/learning/presentation/dawa_quest_pages.dart';
@@ -197,6 +198,14 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           path: DawaPregnancyGuideDetailPage.routePath,
           requireAuth: true,
           builder: (context, params) => DawaPregnancyGuideDetailPage(
+            guideId: params.getParam('guideId', ParamType.String) ?? '',
+          ),
+        ),
+        FFRoute(
+          name: DawaBabyCareGuidePage.routeName,
+          path: DawaBabyCareGuidePage.routePath,
+          requireAuth: true,
+          builder: (context, params) => DawaBabyCareGuidePage(
             guideId: params.getParam('guideId', ParamType.String) ?? '',
           ),
         ),
