@@ -52,7 +52,11 @@ void main() {
     expect(sql, contains('sync_appointment_care_plan_item'));
     expect(sql, contains("when 'completed' then 'completed'"));
     expect(sql,
-        contains("when 'cancelled', 'declined', 'missed' then 'cancelled'"));
+        allOf(
+          contains("when 'cancelled' then 'cancelled'"),
+          contains("when 'declined' then 'cancelled'"),
+          contains("when 'missed' then 'cancelled'"),
+        ));
     expect(sql, contains("'appointment', new.id::text"));
     expect(
         sql,
