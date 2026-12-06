@@ -137,6 +137,7 @@ void main() {
     // The youngest child is shown first, with BCG and OPV 0 due at birth.
     expect(find.text('MWILA'), findsOneWidget);
     expect(find.text('Vaccines due today'), findsOneWidget);
+    expect(find.byKey(const ValueKey('baby-share-card'), skipOffstage: false), findsOneWidget);
     expect(find.text('Due today'), findsNWidgets(2));
 
     await tester.tap(find.byKey(const ValueKey('baby-child-older')));

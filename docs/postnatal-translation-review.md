@@ -150,3 +150,6 @@ Strings containing `$…` are templates; translate the fixed words around the va
 | Child Health ID |  |  |  |  |
 | Show this at the clinic so your health worker opens the right card. |  |  |  |  |
 | Show this to your health worker |  |  |  |  |
+| Share health card |  |  |  |  |
+| A PDF of vaccines and growth to print or send |  |  |  |  |
+| The card could not be prepared. Please try again. |  |  |  |  |
