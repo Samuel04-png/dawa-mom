@@ -97,8 +97,14 @@ begin
                  where vaccine_code = 'BCG' and age_in_days = 0) then
     raise exception 'BCG at birth is missing from the schedule';
   end if;
-  if exists (select 1 from public.child_vaccine_schedule where vaccine_code = 'MALARIA') then
-    raise exception 'Malaria vaccine rows must stay inactive until confirmed';
+  -- 202612010001: the malaria vaccine is active; IPV 2 and OPV 4 stay hidden.
+  if (select count(*) from public.child_vaccine_schedule where vaccine_code = 'MALARIA') <> 4 then
+    raise exception 'Malaria vaccine doses are not all visible';
+  end if;
+  if exists (select 1 from public.child_vaccine_schedule
+             where (vaccine_code = 'IPV' and dose_number = 2)
+                or (vaccine_code = 'OPV' and dose_number = 4)) then
+    raise exception 'IPV 2 or OPV 4 is visible while inactive';
   end if;
 end;
 $$;
@@ -267,19 +273,24 @@ do $$
 declare
   child uuid := (select id from verify_ids where name = 'child');
 begin
-  if public.create_child_vaccine_reminders(current_date) < 1 then
-    raise exception 'No reminder for the overdue OPV 0 dose';
+  -- OPV 0's 14-day window has passed for this 20-day-old child, so it is not
+  -- chased. The 6-week visit becomes overdue after the 14-day grace period.
+  if public.create_child_vaccine_reminders(current_date + 60) < 1 then
+    raise exception 'No reminder for the overdue 6-week visit';
   end if;
-  if public.create_child_vaccine_reminders(current_date) <> 0 then
+  if public.create_child_vaccine_reminders(current_date + 60) <> 0 then
     raise exception 'Reminders were duplicated on a second run';
   end if;
   if not exists (
     select 1 from public.notifications
     where source_id = child and category = 'child_health'
-      and template_key like 'child_vaccine_overdue:%' and body like '%OPV 0%'
+      and template_key like 'child_vaccine_overdue:%' and body like '%Penta 1%'
       and body not like '%BCG%'
+  ) or exists (
+    select 1 from public.notifications
+    where source_id = child and body like '%OPV 0%'
   ) then
-    raise exception 'Overdue reminder missing or included a given dose';
+    raise exception 'Overdue reminder missing, included a given dose, or chased OPV 0 after its window';
   end if;
   insert into public.dawa_mom_user_preferences (profile_id, child_health_notifications)
   values ('c1000000-0000-0000-0000-000000000001', false)
