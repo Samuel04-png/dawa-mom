@@ -330,6 +330,71 @@ end;
 $$;
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Schedule admin (202612060200): DawaClinician schedule changes apply once,
+-- in order, and only through the service-role receiver.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  first_result jsonb;
+  replay jsonb;
+  stale jsonb;
+  change jsonb := jsonb_build_object('vaccine_code', 'IPV', 'dose_number', 2,
+    'active', true, 'age_in_days', 270, 'max_age_in_days', 365,
+    'source_updated_at', '2026-12-06T10:00:00Z');
+begin
+  first_result := public.apply_dawa_clinician_schedule_event('f6000000-0000-0000-0000-000000000001', change);
+  replay := public.apply_dawa_clinician_schedule_event('f6000000-0000-0000-0000-000000000001', change);
+  if first_result <> replay or first_result ->> 'action' <> 'updated' then
+    raise exception 'Schedule event was not applied once: % / %', first_result, replay;
+  end if;
+  if not exists (select 1 from public.child_vaccine_schedule
+                 where vaccine_code = 'IPV' and dose_number = 2 and active
+                   and age_in_days = 270 and max_age_in_days = 365) then
+    raise exception 'IPV 2 was not switched on';
+  end if;
+
+  stale := public.apply_dawa_clinician_schedule_event('f6000000-0000-0000-0000-000000000002',
+    change || jsonb_build_object('active', false, 'source_updated_at', '2026-12-06T09:00:00Z'));
+  if stale ->> 'action' <> 'stale_ignored'
+     or not (select active from public.child_vaccine_schedule where vaccine_code = 'IPV' and dose_number = 2) then
+    raise exception 'An older schedule event overwrote a newer one';
+  end if;
+
+  begin
+    perform public.apply_dawa_clinician_schedule_event('f6000000-0000-0000-0000-000000000003',
+      change || jsonb_build_object('vaccine_code', 'NOPE'));
+    raise exception 'An unknown dose was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.apply_dawa_clinician_schedule_event('f6000000-0000-0000-0000-000000000004',
+      change || jsonb_build_object('age_in_days', null, 'max_age_in_days', null,
+        'source_updated_at', '2026-12-06T11:00:00Z'));
+    raise exception 'An active dose without a due age was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'c1000000-0000-0000-0000-000000000001', true);
+do $$
+begin
+  if not exists (select 1 from public.child_vaccine_schedule where vaccine_code = 'IPV' and dose_number = 2) then
+    raise exception 'A mother cannot see the newly active IPV 2';
+  end if;
+  begin
+    perform public.apply_dawa_clinician_schedule_event(gen_random_uuid(),
+      jsonb_build_object('vaccine_code', 'IPV', 'dose_number', 2, 'active', false,
+        'source_updated_at', now()));
+    raise exception 'A mother called the schedule receiver';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+reset role;
+
 select 'CHILD_HEALTH_RLS_VERIFY passed' as result;
 
 rollback;

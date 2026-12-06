@@ -130,6 +130,50 @@ export function sanitizeChildHealthEvent(input: unknown): SanitizedEvent | null 
   };
 }
 
+/**
+ * A schedule change made by a DawaClinician admin: a dose switched on or off,
+ * or its due age changed. Carries no child or personal data.
+ */
+export function sanitizeChildScheduleEvent(input: unknown): SanitizedEvent | null {
+  if (!isRecord(input)) return null;
+  const eventId = uuid(input.event_id);
+  const eventType = text(input.event_type)?.toLowerCase() ?? null;
+  if (!eventId || eventType !== 'child_schedule.upsert') return null;
+  const vaccineCode = text(input.vaccine_code)?.toUpperCase() ?? null;
+  const doseNumber = Number(input.dose_number);
+  if (!vaccineCode || !/^[A-Z0-9_]{2,20}$/.test(vaccineCode) ||
+    !Number.isInteger(doseNumber) || doseNumber < 0 || doseNumber > 10) {
+    return null;
+  }
+  if (typeof input.active !== 'boolean') return null;
+  const age = optionalDays(input.age_in_days);
+  const maxAge = optionalDays(input.max_age_in_days);
+  if (age === undefined || maxAge === undefined) return null;
+  if (input.active && age === null) return null;
+  if (maxAge !== null && (age === null || maxAge < age)) return null;
+  const sourceUpdatedAt = timestamp(input.source_updated_at);
+  if (!sourceUpdatedAt) return null;
+  return {
+    eventId,
+    eventType,
+    payload: {
+      vaccine_code: vaccineCode,
+      dose_number: doseNumber,
+      active: input.active,
+      age_in_days: age,
+      max_age_in_days: maxAge,
+      source_updated_at: sourceUpdatedAt,
+    },
+  };
+}
+
+/** Whole days 0 to 1826, `null` when absent, `undefined` when invalid. */
+function optionalDays(value: unknown): number | null | undefined {
+  if (value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 1826 ? parsed : undefined;
+}
+
 export function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

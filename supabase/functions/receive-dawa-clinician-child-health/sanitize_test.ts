@@ -1,5 +1,5 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
-import { sanitizeChildHealthEvent } from './sanitize.ts';
+import { sanitizeChildHealthEvent, sanitizeChildScheduleEvent } from './sanitize.ts';
 
 const ids = {
   event: '5a1c7d0e-1b2c-4d3e-8f40-000000000001',
@@ -106,4 +106,56 @@ Deno.test('passes a valid Child Health ID and drops a malformed one', () => {
     sanitizeChildHealthEvent({ ...base, child_health_id: 'Jane Banda 2026' })?.payload.child_health_id,
     null,
   );
+});
+
+Deno.test('accepts a schedule change and keeps only schedule fields', () => {
+  const event = sanitizeChildScheduleEvent({
+    event_id: ids.event,
+    event_type: 'child_schedule.upsert',
+    vaccine_code: 'ipv',
+    dose_number: 2,
+    active: true,
+    age_in_days: 270,
+    max_age_in_days: 365,
+    source_updated_at: '2026-12-06T10:00:00Z',
+    reason: 'never forwarded',
+  });
+  assert(event);
+  assertEquals(event.payload, {
+    vaccine_code: 'IPV',
+    dose_number: 2,
+    active: true,
+    age_in_days: 270,
+    max_age_in_days: 365,
+    source_updated_at: '2026-12-06T10:00:00.000Z',
+  });
+});
+
+Deno.test('rejects invalid schedule changes', () => {
+  const base = {
+    event_id: ids.event,
+    event_type: 'child_schedule.upsert',
+    vaccine_code: 'IPV',
+    dose_number: 2,
+    active: true,
+    age_in_days: 270,
+    max_age_in_days: null,
+    source_updated_at: '2026-12-06T10:00:00Z',
+  };
+  assert(sanitizeChildScheduleEvent(base));
+  for (const change of [
+    { active: 'yes' },
+    { age_in_days: null },
+    { age_in_days: 2000 },
+    { age_in_days: 12.5 },
+    { max_age_in_days: 100 },
+    { vaccine_code: 'ipv 2; drop' },
+    { dose_number: 11 },
+    { source_updated_at: 'yesterday' },
+    { event_type: 'child.upsert' },
+  ]) {
+    assertEquals(sanitizeChildScheduleEvent({ ...base, ...change }), null, JSON.stringify(change));
+  }
+  // Switching a dose off without a due age is allowed.
+  assert(sanitizeChildScheduleEvent({ ...base, active: false, age_in_days: null }));
 });

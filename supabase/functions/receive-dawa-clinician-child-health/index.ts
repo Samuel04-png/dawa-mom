@@ -1,11 +1,16 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
-import { type JsonRecord, isRecord, sanitizeChildHealthEvent } from './sanitize.ts';
+import {
+  type JsonRecord,
+  isRecord,
+  sanitizeChildHealthEvent,
+  sanitizeChildScheduleEvent,
+} from './sanitize.ts';
 
 /**
  * Server-to-server receiver for child, immunisation and growth events recorded
- * in Dawa Clinician. Authenticated exactly like
+ * in Dawa Clinician, and for admin changes to the child schedule. Authenticated exactly like
  * `receive-dawa-clinician-appointment-status` (shared `DAWA_MOM_SYNC_SECRET`).
  * Idempotency lives in `apply_dawa_clinician_child_health_event`.
  */
@@ -33,7 +38,10 @@ Deno.serve(async (req) => {
     return response({ error: 'Invalid JSON payload.' }, 400);
   }
 
-  const event = sanitizeChildHealthEvent(body);
+  const scheduleEvent = isRecord(body) && body.event_type === 'child_schedule.upsert';
+  const event = scheduleEvent
+    ? sanitizeChildScheduleEvent(body)
+    : sanitizeChildHealthEvent(body);
   if (!event) {
     return response({
       code: 'INVALID_CHILD_HEALTH_EVENT',
@@ -51,14 +59,16 @@ Deno.serve(async (req) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const { data, error } = await supabase.rpc(
-    'apply_dawa_clinician_child_health_event',
-    {
+  const { data, error } = scheduleEvent
+    ? await supabase.rpc('apply_dawa_clinician_schedule_event', {
+      p_event_id: event.eventId,
+      p_payload: event.payload,
+    })
+    : await supabase.rpc('apply_dawa_clinician_child_health_event', {
       p_event_id: event.eventId,
       p_event_type: event.eventType,
       p_payload: event.payload,
-    },
-  );
+    });
 
   if (!error && isRecord(data)) {
     return response(data);

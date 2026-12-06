@@ -150,3 +150,18 @@ Every child has a `child_health_id` such as `DWC-7KQM-X3PA`. It is random and op
   - The lookup calls `find_child_by_health_id`, which is gated by `can_access_child_health()`, the same access rule as the child record.
   - Other QR codes are ignored.
   - iOS needs `NSCameraUsageDescription`, which is now in `Info.plist`.
+
+## Schedule changes from DawaClinician admins
+
+DawaClinician admins can switch schedule doses on or off and change due ages.
+Each change arrives as a `child_schedule.upsert` event at
+`receive-dawa-clinician-child-health`, which validates it
+(`sanitizeChildScheduleEvent`) and calls `apply_dawa_clinician_schedule_event`
+(migration `202612060200`). The function is service-role only, idempotent per
+event id, and ignores a change older than the last one applied
+(`child_vaccine_schedule.clinician_updated_at`). The payload carries no child
+or personal data, and no admin name or reason.
+
+Because the Baby tab, catch-up list and `create_child_vaccine_reminders` all
+read `child_vaccine_schedule`, nothing in the app changes. Verified in
+`supabase/CHILD_HEALTH_RLS_VERIFY.sql` and the receiver's `sanitize_test.ts`.
