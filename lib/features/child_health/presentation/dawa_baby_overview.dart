@@ -11,6 +11,7 @@ import '/features/appointments/presentation/dawa_booking_success_dialog.dart';
 import '/design_system/dawa_design_tokens.dart';
 import '/design_system/dawa_page_scaffold.dart';
 import '/features/child_health/data/child_health_repository.dart';
+import '/features/child_health/domain/catch_up_plan.dart';
 import '/features/child_health/domain/child_age.dart';
 import '/features/child_health/domain/child_health_id.dart';
 import '/features/child_health/domain/child_records.dart';
@@ -169,6 +170,17 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
           'Vaccines and growth recorded by your clinic.',
           style: context.dawaBody,
         ),
+        if (snapshot.cachedAt != null) ...[
+          const SizedBox(height: DawaSpacing.sm),
+          _NoticeRow(
+            key: const ValueKey('baby-offline-copy'),
+            icon: Icons.cloud_off_rounded,
+            color: DawaColors.muted,
+            title: 'Saved on this phone',
+            message:
+                '${context.tr('Updated')} ${_ago(context, snapshot.cachedAt!)}. ${context.tr('Connect to the internet to see new records from your clinic.')}',
+          ),
+        ],
         if (children.length > 1) ...[
           const SizedBox(height: DawaSpacing.sm),
           _ChildSwitcher(
@@ -453,35 +465,77 @@ class _NextDoseBlock extends StatelessWidget {
             'All routine vaccines are recorded. Keep going to growth checks at your clinic.',
       );
     }
-    final overdue = card.overdue;
-    if (overdue.isNotEmpty) {
+    final plan = CatchUpPlan.of(card);
+    String names(List<VaccineDoseView> doses) =>
+        doses.map((dose) => dose.entry.doseLabel).join(', ');
+    if (plan.standing == ImmunisationStanding.catchingUp) {
       return _NoticeRow(
         key: const ValueKey('baby-overdue-notice'),
-        icon: Icons.event_busy_rounded,
+        icon: Icons.update_rounded,
         color: DawaColors.warning,
-        title: overdue.length == 1
-            ? '1 vaccine is past its date'
-            : '${overdue.length} vaccines are past their date',
-        message:
-            'It is not too late. Visit your clinic when you can and take your baby’s card.',
+        title: 'Time for a catch-up visit',
+        message: [
+          '${context.tr('It is not too late. At one visit your baby can get')} ${names(plan.giveToday)}.',
+          context.tr('Take your baby’s card to the clinic.'),
+        ].join(' '),
       );
     }
-    final visit = card.nextVisit;
     final next = card.next!;
-    final dueToday = next.status == VaccineDoseStatus.dueToday;
+    final dueNow = next.status == VaccineDoseStatus.dueToday ||
+        next.status == VaccineDoseStatus.overdue;
+    final visit = card.nextVisit;
+    final days = next.dueDate.difference(card.today).inDays;
+    final when = days == 1
+        ? context.tr('tomorrow')
+        : '${context.tr('in')} $days ${context.tr('days')}';
+    final count = visit.length == 1
+        ? context.tr('1 vaccine')
+        : '${visit.length} ${context.tr('vaccines')}';
     return _NoticeRow(
       key: const ValueKey('baby-next-visit'),
       icon: Icons.vaccines_rounded,
       color: DawaColors.primary,
-      title: dueToday
+      title: dueNow
           ? (next.dueDate == card.today
               ? 'Vaccines due today'
               : 'Vaccines due now')
-          : 'Next vaccines · ${localizations.formatMediumDate(next.dueDate)}',
-      message: visit.map((dose) => dose.entry.doseLabel).join(', '),
+          : '${context.tr('Next clinic visit')}: ${context.tr(vaccineVisitLabel(next.entry.ageInDays))} · $count · $when',
+      message: dueNow
+          ? names(visit)
+          : '${localizations.formatMediumDate(next.dueDate)} · ${names(visit)}',
     );
   }
 }
+
+/// "2 hours ago", "yesterday", "3 days ago".
+String _ago(BuildContext context, DateTime at) {
+  final diff = DateTime.now().difference(at);
+  if (diff.inMinutes < 2) return context.tr('just now');
+  if (diff.inHours < 1) return '${diff.inMinutes} ${context.tr('minutes ago')}';
+  if (diff.inHours < 24) {
+    return diff.inHours == 1
+        ? context.tr('1 hour ago')
+        : '${diff.inHours} ${context.tr('hours ago')}';
+  }
+  if (diff.inDays == 1) return context.tr('yesterday');
+  return '${diff.inDays} ${context.tr('days ago')}';
+}
+
+/// What each vaccine protects against, in plain words.
+String? vaccineProtects(String code) => switch (code.toUpperCase()) {
+      'BCG' => 'Protects against TB',
+      'OPV' || 'IPV' => 'Protects against polio',
+      'PENTA' || 'DPT' =>
+        'Protects against whooping cough, tetanus, diphtheria, hepatitis B and Hib',
+      'PCV' => 'Protects against pneumonia and meningitis',
+      'ROTA' => 'Protects against severe diarrhoea',
+      'MR' || 'MEASLES' => 'Protects against measles and rubella',
+      'HPV' => 'Protects against cervical cancer',
+      'YF' => 'Protects against yellow fever',
+      'TCV' || 'TYPHOID' => 'Protects against typhoid',
+      'MALARIA' || 'RTSS' || 'R21' => 'Helps protect against malaria',
+      _ => null,
+    };
 
 class _NoticeRow extends StatelessWidget {
   const _NoticeRow({
@@ -544,10 +598,14 @@ class _VaccineCardList extends StatelessWidget {
       );
     }
     final localizations = MaterialLocalizations.of(context);
+    // Only the next visit to come is opened dose by dose; finished, late and
+    // later visits stay on one line so the card is short on a phone.
+    final all = groups ?? card.groups;
+    final open = all.where((g) => !g.allGiven && !_late(g)).firstOrNull;
     return Column(
       key: listKey ?? const ValueKey('baby-vaccine-card'),
       children: [
-        for (final group in groups ?? card.groups) ...[
+        for (final group in all) ...[
           DawaCard(
             padding: const EdgeInsets.fromLTRB(
               DawaSpacing.md,
@@ -558,25 +616,33 @@ class _VaccineCardList extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        vaccineVisitLabel(group.ageInDays),
-                        style: context.dawaSectionTitle,
+                _VisitHeader(group: group, localizations: localizations),
+                const SizedBox(height: DawaSpacing.xxs),
+                if (!group.allGiven && !identical(group, open))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: DawaSpacing.xs),
+                    child: Text(
+                      _late(group)
+                          ? '${context.tr('Not recorded yet')}: ${group.doses.where((d) => d.status != VaccineDoseStatus.given).map((d) => d.entry.doseLabel).join(' · ')}'
+                          : group.doses.map((d) => d.entry.doseLabel).join(' · '),
+                      style: context.dawaCaption.copyWith(
+                        color: _late(group) ? DawaColors.warning : null,
                       ),
                     ),
-                    Text(
-                      localizations.formatMediumDate(group.doses.first.dueDate),
+                  )
+                else if (group.allGiven)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: DawaSpacing.xs),
+                    child: Text(
+                      group.doses.map((d) => d.entry.doseLabel).join(' · '),
                       style: context.dawaCaption,
                     ),
+                  )
+                else
+                  for (var i = 0; i < group.doses.length; i++) ...[
+                    if (i > 0) Divider(height: 1, color: DawaColors.line),
+                    _DoseRow(dose: group.doses[i], today: card.today),
                   ],
-                ),
-                const SizedBox(height: DawaSpacing.xxs),
-                for (var i = 0; i < group.doses.length; i++) ...[
-                  if (i > 0) Divider(height: 1, color: DawaColors.line),
-                  _DoseRow(dose: group.doses[i], today: card.today),
-                ],
               ],
             ),
           ),
@@ -586,6 +652,9 @@ class _VaccineCardList extends StatelessWidget {
     );
   }
 }
+
+bool _late(VaccineAgeGroup group) => group.doses.any((d) =>
+    d.status == VaccineDoseStatus.overdue || d.status == VaccineDoseStatus.windowPassed);
 
 class _DoseRow extends StatelessWidget {
   const _DoseRow({required this.dose, required this.today});
@@ -604,9 +673,9 @@ class _DoseRow extends StatelessWidget {
           'Given',
         ),
       VaccineDoseStatus.overdue => (
-          Icons.error_outline_rounded,
+          Icons.update_rounded,
           DawaColors.warning,
-          'Overdue',
+          'Catch up',
         ),
       VaccineDoseStatus.dueToday => (
           Icons.today_rounded,
@@ -641,7 +710,7 @@ class _DoseRow extends StatelessWidget {
             : dose.status == VaccineDoseStatus.overdue ||
                 dose.status == VaccineDoseStatus.missed
             ? '${context.tr('Was due')} ${localizations.formatMediumDate(dose.dueDate)}'
-            : dose.entry.vaccineName;
+            : context.tr(vaccineProtects(dose.entry.vaccineCode) ?? dose.entry.vaccineName);
     return Semantics(
       container: true,
       label: '${dose.entry.doseLabel}. $status. $detail',
@@ -851,4 +920,57 @@ class _ChildHealthIdCard extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// A visit on the passport. A finished visit gets a stamp.
+class _VisitHeader extends StatelessWidget {
+  const _VisitHeader({required this.group, required this.localizations});
+
+  final VaccineAgeGroup group;
+  final MaterialLocalizations localizations;
+
+  @override
+  Widget build(BuildContext context) {
+    final given = [
+      for (final dose in group.doses)
+        if (dose.record != null) dose.record!.dateGiven,
+    ]..sort();
+    final done = group.allGiven;
+    return Row(
+      children: [
+        if (done) ...[
+          Container(
+            key: ValueKey('baby-visit-stamp-${group.ageInDays}'),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: DawaColors.healthGreen.withValues(alpha: .12),
+              border: Border.all(color: DawaColors.healthGreen, width: 2),
+            ),
+            child: Icon(Icons.check_rounded, color: DawaColors.healthGreen),
+          ),
+          const SizedBox(width: DawaSpacing.sm),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(vaccineVisitLabel(group.ageInDays), style: context.dawaSectionTitle),
+              if (done && given.isNotEmpty)
+                Text(
+                  '${context.tr('Done')} ${localizations.formatMediumDate(given.last)}',
+                  style: context.dawaCaption.copyWith(color: DawaColors.healthGreen),
+                ),
+            ],
+          ),
+        ),
+        if (!done)
+          Text(
+            localizations.formatMediumDate(group.doses.first.dueDate),
+            style: context.dawaCaption,
+          ),
+      ],
+    );
+  }
 }

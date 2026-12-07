@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '/backend/supabase/supabase_database.dart';
@@ -18,24 +21,62 @@ class ChildHealthRepository {
   static final ValueNotifier<int> changes = ValueNotifier<int>(0);
   static void notifyChanged() => changes.value++;
 
-  Future<ChildHealthSnapshot> load() async {
-    final rows = await SupabaseDatabase.instance.runWithFreshSession(
-      () => _client
-          .from('children')
-          .select(
-            'id,name,sex,date_of_birth,birth_weight_kg,birth_length_cm,place_of_birth,source,child_health_id',
-          )
-          .isFilter('archived_at', null)
-          .order('date_of_birth', ascending: false),
-    );
-    final children = (rows as List)
-        .whereType<Map>()
-        .map((row) => ChildProfile.fromMap(Map<String, dynamic>.from(row)))
-        .whereType<ChildProfile>()
-        .toList();
-    if (children.isEmpty) return const ChildHealthSnapshot.empty();
+  static const _cacheKey = 'dawa_child_health_cache_v1';
+  static const _childColumns =
+      'id,name,sex,date_of_birth,birth_weight_kg,birth_length_cm,place_of_birth,source';
 
-    final ids = children.map((child) => child.id).toList();
+  /// Loads the mother's children and records. When the network or the server
+  /// fails, the last records loaded on this phone are returned instead, with
+  /// [ChildHealthSnapshot.cachedAt] set, so the Baby tab still works offline.
+  Future<ChildHealthSnapshot> load() async {
+    final userId = _client.auth.currentUser?.id;
+    try {
+      final rows = await _fetchRows();
+      final ids = [for (final row in rows['children']!) row['id'].toString()];
+      final visits =
+          ids.isEmpty ? const <ChildVisit>[] : await _loadVisits(ids);
+      if (userId != null) await _writeCache(userId, rows);
+      return _snapshot(rows, visits);
+    } catch (error) {
+      final cached = userId == null ? null : await _readCache(userId);
+      if (cached != null) return cached;
+      rethrow;
+    }
+  }
+
+  Future<Map<String, List<Map<String, dynamic>>>> _fetchRows() async {
+    List<Map<String, dynamic>> maps(dynamic value) => (value as List)
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+
+    Future<dynamic> children(String columns) =>
+        SupabaseDatabase.instance.runWithFreshSession(
+          () => _client
+              .from('children')
+              .select(columns)
+              .isFilter('archived_at', null)
+              .order('date_of_birth', ascending: false),
+        );
+    dynamic childRows;
+    try {
+      childRows = await children('$_childColumns,child_health_id');
+    } on PostgrestException catch (error) {
+      // The Child Health ID column arrives with migration 202612010002. Until
+      // it is applied, load the records without it instead of failing.
+      if (error.code != '42703') rethrow;
+      childRows = await children(_childColumns);
+    }
+    final kids = maps(childRows);
+    if (kids.isEmpty) {
+      return {
+        'children': kids,
+        'schedule': [],
+        'immunizations': [],
+        'measurements': []
+      };
+    }
+    final ids = [for (final row in kids) row['id'].toString()];
     final results = await Future.wait<dynamic>([
       SupabaseDatabase.instance.runWithFreshSession(
         () => _client
@@ -59,36 +100,94 @@ class ChildHealthRepository {
         () => _client
             .from('child_growth_measurements')
             .select(
-              'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,head_circumference_cm,facility_name,voided_at',
+              'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,facility_name,voided_at',
             )
             .inFilter('child_id', ids)
             .isFilter('voided_at', null)
             .order('measured_on'),
       ),
-      _loadVisits(ids),
     ]);
+    return {
+      'children': kids,
+      'schedule': maps(results[0]),
+      'immunizations': maps(results[1]),
+      'measurements': maps(results[2]),
+    };
+  }
 
-    List<Map<String, dynamic>> maps(dynamic value) => (value as List)
-        .whereType<Map>()
-        .map((row) => Map<String, dynamic>.from(row))
+  static ChildHealthSnapshot _snapshot(
+    Map<String, List<Map<String, dynamic>>> rows,
+    List<ChildVisit> visits, {
+    DateTime? cachedAt,
+  }) {
+    final children = rows['children']!
+        .map(ChildProfile.fromMap)
+        .whereType<ChildProfile>()
         .toList();
-
+    if (children.isEmpty) return ChildHealthSnapshot.empty(cachedAt: cachedAt);
     return ChildHealthSnapshot(
       children: children,
-      schedule: maps(results[0])
+      schedule: rows['schedule']!
           .map(VaccineScheduleEntry.fromMap)
           .whereType<VaccineScheduleEntry>()
           .toList(),
-      immunizations: maps(results[1])
+      immunizations: rows['immunizations']!
           .map(ImmunizationRecord.fromMap)
           .whereType<ImmunizationRecord>()
           .toList(),
-      measurements: maps(results[2])
+      measurements: rows['measurements']!
           .map(GrowthMeasurement.fromMap)
           .whereType<GrowthMeasurement>()
           .toList(),
-      visits: results[3] as List<ChildVisit>,
+      visits: visits,
+      cachedAt: cachedAt,
     );
+  }
+
+  /// The cache is per signed-in user and holds only what this mother can
+  /// already read. It is replaced on every successful load.
+  Future<void> _writeCache(
+      String userId, Map<String, List<Map<String, dynamic>>> rows) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _cacheKey,
+        jsonEncode({
+          'user': userId,
+          'at': DateTime.now().toUtc().toIso8601String(),
+          'rows': rows,
+        }),
+      );
+    } catch (_) {
+      // A full or unavailable store only means no offline copy.
+    }
+  }
+
+  Future<ChildHealthSnapshot?> _readCache(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw == null) return null;
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      if (json['user'] != userId) return null;
+      final rows = {
+        for (final entry in (json['rows'] as Map<String, dynamic>).entries)
+          entry.key: [
+            for (final row in entry.value as List)
+              Map<String, dynamic>.from(row as Map),
+          ],
+      };
+      return _snapshot(rows, const [],
+          cachedAt: DateTime.parse(json['at'] as String).toLocal());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Removes the offline copy, for sign-out.
+  static Future<void> clearCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cacheKey);
   }
 
   /// Visits are optional context: a failure never hides the vaccine card.
@@ -127,7 +226,8 @@ class ChildHealthRepository {
   }
 
   /// Links a visit booked from the vaccine card to the child it is for.
-  Future<void> linkVisit({required String appointmentId, required String childId}) async {
+  Future<void> linkVisit(
+      {required String appointmentId, required String childId}) async {
     try {
       await SupabaseDatabase.instance.runWithFreshSession(
         () => _client.rpc('link_child_appointment', params: {
@@ -175,7 +275,9 @@ class ChildHealthRepository {
   /// The database RPCs raise short, patient-safe messages for validation
   /// (22023) and ownership (42501) problems. Anything else stays generic.
   static String _message(PostgrestException error) {
-    if (error.code == '22023' || error.code == '42501' || error.code == 'P0001') {
+    if (error.code == '22023' ||
+        error.code == '42501' ||
+        error.code == 'P0001') {
       return error.message;
     }
     if (kDebugMode) {
@@ -233,8 +335,9 @@ class ChildBirthDetails {
         'p_date_of_birth': _dateId(dateOfBirth!),
         'p_birth_weight_kg': birthWeightKg,
         'p_birth_length_cm': birthLengthCm,
-        'p_place_of_birth':
-            (placeOfBirth?.trim().isEmpty ?? true) ? null : placeOfBirth!.trim(),
+        'p_place_of_birth': (placeOfBirth?.trim().isEmpty ?? true)
+            ? null
+            : placeOfBirth!.trim(),
       };
 
   static String _dateId(DateTime value) =>
@@ -251,14 +354,19 @@ class ChildHealthSnapshot {
     required this.immunizations,
     required this.measurements,
     this.visits = const [],
+    this.cachedAt,
   });
 
-  const ChildHealthSnapshot.empty()
+  const ChildHealthSnapshot.empty({this.cachedAt})
       : children = const [],
         schedule = const [],
         immunizations = const [],
         measurements = const [],
         visits = const [];
+
+  /// Set when these records come from the copy saved on this phone because
+  /// the latest load failed; null for live data.
+  final DateTime? cachedAt;
 
   final List<ChildProfile> children;
   final List<VaccineScheduleEntry> schedule;
@@ -316,10 +424,9 @@ class ChildHealthSnapshot {
         overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
       );
 
-  List<GrowthMeasurement> measurementsFor(ChildProfile child) => measurements
-      .where((m) => m.childId == child.id && !m.isVoided)
-      .toList()
-    ..sort((a, b) => a.measuredOn.compareTo(b.measuredOn));
+  List<GrowthMeasurement> measurementsFor(ChildProfile child) =>
+      measurements.where((m) => m.childId == child.id && !m.isVoided).toList()
+        ..sort((a, b) => a.measuredOn.compareTo(b.measuredOn));
 }
 
 class ChildHealthException implements Exception {

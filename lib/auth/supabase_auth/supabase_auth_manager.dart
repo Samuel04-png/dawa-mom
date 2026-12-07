@@ -9,6 +9,7 @@ import '../auth_manager.dart';
 import '/backend/backend.dart';
 import '/backend/supabase/supabase_config.dart';
 import '/backend/supabase/supabase_session_recovery.dart';
+import '/features/child_health/data/child_health_repository.dart';
 import 'supabase_user_provider.dart';
 
 export '../base_auth_user_provider.dart';
@@ -46,7 +47,12 @@ class SupabaseAuthManager extends AuthManager
   supabase.SupabaseClient get _client => supabase.Supabase.instance.client;
 
   @override
-  Future signOut() => _client.auth.signOut();
+  Future signOut() async {
+    // The Baby tab keeps an offline copy of the child records; a shared phone
+    // must not show it to the next person who signs in.
+    await ChildHealthRepository.clearCache().catchError((_) {});
+    await _client.auth.signOut();
+  }
 
   @override
   Future deleteUser(BuildContext context) async {
@@ -57,6 +63,7 @@ class SupabaseAuthManager extends AuthManager
     await SupabaseDatabase.instance.runWithFreshSession(
       () => _client.rpc('delete_current_user'),
     );
+    await ChildHealthRepository.clearCache().catchError((_) {});
     await _client.auth.signOut(scope: supabase.SignOutScope.local);
   }
 
