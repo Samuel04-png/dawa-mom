@@ -32,7 +32,7 @@ class _DawaChildGrowthSectionState extends State<DawaChildGrowthSection> {
   late final Future<WhoGrowthReference> _reference = widget.reference == null
       ? WhoGrowthReference.load()
       : Future.value(widget.reference);
-  bool _showLength = false;
+  GrowthIndicator _chart = GrowthIndicator.weightForAge;
 
   GrowthChartPalette get _palette => GrowthChartPalette(
         median: DawaColors.greenDark,
@@ -53,7 +53,7 @@ class _DawaChildGrowthSectionState extends State<DawaChildGrowthSection> {
       children: [
         const DawaSectionHeader(
           title: 'Growth',
-          subtitle: 'Weight and length from clinic visits',
+          subtitle: 'Measurements from clinic visits',
         ),
         const SizedBox(height: DawaSpacing.sm),
         if (measurements.isEmpty)
@@ -99,19 +99,22 @@ class _DawaChildGrowthSectionState extends State<DawaChildGrowthSection> {
   }
 
   Widget _chartCard(BuildContext context, WhoGrowthReference reference) {
-    final indicator = _showLength
-        ? GrowthIndicator.lengthHeightForAge
-        : GrowthIndicator.weightForAge;
-    final points = <(double, double)>[];
-    for (final m in widget.measurements) {
-      final assessment = GrowthAssessment.of(
-        child: widget.child,
-        measurement: m,
-        reference: reference,
-      );
-      final value = _showLength ? assessment.adjustedLengthCm : m.weightKg;
-      if (value != null) points.add((assessment.ageDays.toDouble(), value));
-    }
+    // Head size appears only once the clinic has measured it.
+    final charts = [
+      GrowthIndicator.weightForAge,
+      GrowthIndicator.lengthHeightForAge,
+      if (widget.measurements.any((m) => m.headCircumferenceCm != null))
+        GrowthIndicator.headCircumferenceForAge,
+    ];
+    final indicator = charts.contains(_chart) ? _chart : charts.first;
+    final points = [
+      for (final m in widget.measurements)
+        growthChartPoint(
+          indicator,
+          m,
+          GrowthAssessment.of(child: widget.child, measurement: m, reference: reference),
+        ),
+    ].whereType<(double, double)>().toList();
     return DawaCard(
       key: const ValueKey('baby-growth-chart-card'),
       child: Column(
@@ -119,11 +122,13 @@ class _DawaChildGrowthSectionState extends State<DawaChildGrowthSection> {
         children: [
           DawaSegmentedControl(
             keyPrefix: 'baby-growth-mode',
-            selectedIndex: _showLength ? 1 : 0,
-            onSelected: (index) => setState(() => _showLength = index == 1),
-            items: const [
-              DawaSegmentedItem(label: 'Weight', icon: Icons.monitor_weight_outlined),
-              DawaSegmentedItem(label: 'Length', icon: Icons.straighten_rounded),
+            selectedIndex: charts.indexOf(indicator),
+            onSelected: (index) => setState(() => _chart = charts[index]),
+            items: [
+              const DawaSegmentedItem(label: 'Weight', icon: Icons.monitor_weight_outlined),
+              const DawaSegmentedItem(label: 'Length', icon: Icons.straighten_rounded),
+              if (charts.length > 2)
+                const DawaSegmentedItem(label: 'Head', icon: Icons.face_outlined),
             ],
           ),
           const SizedBox(height: DawaSpacing.sm),
@@ -131,7 +136,7 @@ class _DawaChildGrowthSectionState extends State<DawaChildGrowthSection> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: DawaSpacing.lg),
               child: Text(
-                _showLength
+                indicator == GrowthIndicator.lengthHeightForAge
                     ? 'No length recorded yet.'
                     : 'No weight recorded yet.',
                 textAlign: TextAlign.center,
@@ -147,11 +152,13 @@ class _DawaChildGrowthSectionState extends State<DawaChildGrowthSection> {
               points: points,
               palette: _palette,
               height: 210,
-              semanticLabel: context.tr(
-                _showLength
-                    ? 'Length chart compared with the WHO growth reference.'
-                    : 'Weight chart compared with the WHO growth reference.',
-              ),
+              semanticLabel: context.tr(switch (indicator) {
+                GrowthIndicator.lengthHeightForAge =>
+                  'Length chart compared with the WHO growth reference.',
+                GrowthIndicator.headCircumferenceForAge =>
+                  'Head size chart compared with the WHO growth reference.',
+                _ => 'Weight chart compared with the WHO growth reference.',
+              }),
             ),
           const SizedBox(height: DawaSpacing.xs),
           GrowthChartLegend(palette: _palette, style: context.dawaCaption),
@@ -277,6 +284,8 @@ class DawaGrowthHistory extends StatelessWidget {
   static String _values(GrowthMeasurement m) => [
         if (m.weightKg != null) '${m.weightKg!.toStringAsFixed(2)} kg',
         if (m.lengthHeightCm != null) '${m.lengthHeightCm!.toStringAsFixed(1)} cm',
+        if (m.headCircumferenceCm != null)
+          'head ${m.headCircumferenceCm!.toStringAsFixed(1)} cm',
         if (m.muacCm != null) 'MUAC ${m.muacCm!.toStringAsFixed(1)} cm',
       ].join(' · ');
 }

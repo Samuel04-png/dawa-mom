@@ -104,14 +104,19 @@ export function sanitizeChildHealthEvent(input: unknown): SanitizedEvent | null 
   const weight = number(input.weight_kg, 0.5, 30);
   const length = number(input.length_height_cm, 30, 125);
   const muac = number(input.muac_cm, 5, 25);
+  const head = number(input.head_circumference_cm, 20, 60);
   const position = text(input.measurement_position)?.toLowerCase() ?? null;
-  if (!measuredOn || (weight === null && length === null && muac === null)) return null;
+  if (
+    !measuredOn ||
+    (weight === null && length === null && muac === null && head === null)
+  ) return null;
   // A supplied value that is outside the plausible range is an error, not a
   // silent omission.
   for (const [raw, parsed] of [
     [input.weight_kg, weight],
     [input.length_height_cm, length],
     [input.muac_cm, muac],
+    [input.head_circumference_cm, head],
   ] as const) {
     if (raw !== null && raw !== undefined && raw !== '' && parsed === null) return null;
   }
@@ -125,6 +130,7 @@ export function sanitizeChildHealthEvent(input: unknown): SanitizedEvent | null 
       weight_kg: weight,
       length_height_cm: length,
       muac_cm: muac,
+      head_circumference_cm: head,
       measurement_position: position,
     },
   };

@@ -71,7 +71,7 @@ Strings containing `$…` are templates; translate the fixed words around the va
 | Add your baby’s birth details to start the vaccination card and growth chart. |  |  |  |  |
 | Add baby’s details |  |  |  |  |
 | Growth |  |  |  |  |
-| Weight and length from clinic visits |  |  |  |  |
+| Measurements from clinic visits |  |  |  |  |
 | No measurements yet |  |  |  |  |
 | Your clinic records weight and length at each visit. They will appear here. |  |  |  |  |
 | The growth chart could not be shown. Your measurements are listed below. |  |  |  |  |
@@ -153,3 +153,6 @@ Strings containing `$…` are templates; translate the fixed words around the va
 | Share health card |  |  |  |  |
 | A PDF of vaccines and growth to print or send |  |  |  |  |
 | The card could not be prepared. Please try again. |  |  |  |  |
+
+| Head |  |  |  |  |
+| Head size chart compared with the WHO growth reference. |  |  |  |  |

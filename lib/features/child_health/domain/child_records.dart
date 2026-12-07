@@ -183,6 +183,7 @@ class GrowthMeasurement {
     this.lengthHeightCm,
     this.position,
     this.muacCm,
+    this.headCircumferenceCm,
     this.facilityName,
     this.voidedAt,
   });
@@ -194,6 +195,7 @@ class GrowthMeasurement {
   final double? lengthHeightCm;
   final MeasurementPosition? position;
   final double? muacCm;
+  final double? headCircumferenceCm;
   final String? facilityName;
   final DateTime? voidedAt;
 
@@ -216,6 +218,7 @@ class GrowthMeasurement {
         _ => null,
       },
       muacCm: _double(row['muac_cm']),
+      headCircumferenceCm: _double(row['head_circumference_cm']),
       facilityName: _text(row['facility_name']),
       voidedAt: DateTime.tryParse(row['voided_at']?.toString() ?? ''),
     );

@@ -196,6 +196,45 @@ void main() {
     // MUAC is a plain value for the mother, never a colour zone.
     expect(find.textContaining('MUAC 11.2 cm'), findsOneWidget);
     expect(find.textContaining('red'), findsNothing);
+    // No head circumference yet: no Head chart to choose.
+    expect(find.text('Head'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a measured head adds a Head chart at 320px', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 1000);
+    addTearDown(tester.view.reset);
+    final reference = WhoGrowthReference.fromJson(
+      jsonDecode(File('assets/who_growth/who_growth_lms.json').readAsStringSync())
+          as Map<String, dynamic>,
+    );
+    final dob = DateTime(2026, 5, 1);
+    final child = ChildProfile(
+      id: 'c', name: 'Amara', sex: ChildSex.female, dateOfBirth: dob);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: DawaChildGrowthSection(
+            child: child,
+            today: DateTime(2026, 11, 30),
+            reference: reference,
+            measurements: [
+              GrowthMeasurement(id: 'g1', childId: 'c', measuredOn: DateTime(2026, 7, 1),
+                  weightKg: 5.6, lengthHeightCm: 59, headCircumferenceCm: 39.0),
+              GrowthMeasurement(id: 'g2', childId: 'c', measuredOn: DateTime(2026, 10, 1),
+                  weightKg: 7.1, lengthHeightCm: 65.5, headCircumferenceCm: 41.6),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('head 41.6 cm'), findsOneWidget);
+    await tester.tap(find.text('Head'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('baby-growth-chart-headCircumferenceForAge')),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
