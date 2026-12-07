@@ -1,5 +1,7 @@
 import '/localization/dawa_localized_material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '/components/booking_bottom_sheet/booking_bottom_sheet_widget.dart';
@@ -13,6 +15,7 @@ import '/features/child_health/domain/child_age.dart';
 import '/features/child_health/domain/child_health_id.dart';
 import '/features/child_health/domain/child_records.dart';
 import '/features/child_health/domain/child_vaccine_card.dart';
+import '/features/child_health/presentation/child_health_card_pdf.dart';
 import '/features/child_health/presentation/dawa_child_growth_section.dart';
 import '/features/child_health/presentation/dawa_record_birth_sheet.dart';
 
@@ -88,6 +91,48 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
     }
     if (!mounted) return;
     await showDawaBookingSuccessDialog(context, result.appointment, result: result);
+  }
+
+  Future<void> _shareCard(ChildHealthSnapshot snapshot, ChildProfile child) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = context.tr('The card could not be prepared. Please try again.');
+    try {
+      final bytes = await buildChildHealthCardPdf(
+        ChildHealthCardPdfData(
+          childName: child.name,
+          sex: child.sex,
+          dateOfBirth: child.dateOfBirth,
+          childHealthId: child.childHealthId,
+          birthWeightKg: child.birthWeightKg,
+          birthLengthCm: child.birthLengthCm,
+          placeOfBirth: child.placeOfBirth,
+          card: ChildVaccineCard.build(
+            child: child,
+            schedule: snapshot.schedule,
+            records: snapshot.immunizations,
+            today: _today,
+            categories: ChildScheduleCategory.values.toSet(),
+            overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
+          ),
+          measurements: [
+            for (final m in snapshot.measurementsFor(child))
+              (on: m.measuredOn, weightKg: m.weightKg, lengthCm: m.lengthHeightCm, muacCm: m.muacCm),
+          ],
+          generatedOn: _today,
+          generatedFrom: 'DawaMom',
+        ),
+        ChildHealthCardFonts(
+          regular: await rootBundle.load('assets/fonts/Poppins-Regular.ttf'),
+          bold: await rootBundle.load('assets/fonts/Poppins-SemiBold.ttf'),
+        ),
+      );
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'child-health-card-${child.name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-')}.pdf',
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<void> _editChild(ChildProfile child) async {
@@ -183,6 +228,15 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
                   onTap: () => _editChild(child),
                 ),
               if (child.enteredByMother) Divider(height: 1, color: DawaColors.line),
+              DawaActionRow(
+                key: const ValueKey('baby-share-card'),
+                icon: Icons.picture_as_pdf_outlined,
+                color: DawaColors.greenDark,
+                title: 'Share health card',
+                subtitle: 'A PDF of vaccines and growth to print or send',
+                onTap: () => _shareCard(snapshot, child),
+              ),
+              Divider(height: 1, color: DawaColors.line),
               DawaActionRow(
                 key: const ValueKey('baby-add-child'),
                 icon: Icons.person_add_alt_1_rounded,
