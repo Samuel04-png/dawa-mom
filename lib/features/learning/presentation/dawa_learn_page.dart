@@ -9,6 +9,7 @@ import '/design_system/dawa_design_tokens.dart';
 import '/design_system/dawa_page_scaffold.dart';
 import '../data/dawa_learning_repository.dart';
 import '../domain/dawa_learning_content.dart';
+import 'dawa_baby_care_pages.dart';
 
 int _completedLessons(DawaLearningState state) => DawaLearningCatalog.items
     .where((item) => state.completedIds.contains(item.id))
@@ -306,6 +307,13 @@ class _LearningContent extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 18),
+        const DawaSectionHeader(
+          title: 'Caring for your baby',
+          subtitle: 'Feeding, danger signs, diarrhoea, nets and vaccines.',
+        ),
+        const SizedBox(height: 10),
+        const DawaBabyCareGuideList(),
         const SizedBox(height: 18),
         const DawaSectionHeader(
           title: 'Picked for you',

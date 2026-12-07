@@ -18,6 +18,7 @@ import '/features/child_health/domain/child_vaccine_card.dart';
 import '/features/child_health/presentation/child_health_card_pdf.dart';
 import '/features/child_health/presentation/dawa_child_growth_section.dart';
 import '/features/child_health/presentation/dawa_record_birth_sheet.dart';
+import '/features/learning/presentation/dawa_baby_care_pages.dart';
 
 /// Track's read-only baby view: the vaccination card and growth chart recorded
 /// by the clinic. The mother can only add or correct birth details here.
@@ -213,6 +214,13 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
           measurements: snapshot.measurementsFor(child),
           today: _today,
         ),
+        const SizedBox(height: DawaSpacing.lg),
+        const DawaSectionHeader(
+          title: 'Caring for your baby',
+          subtitle: 'Short guides you can read any time',
+        ),
+        const SizedBox(height: DawaSpacing.sm),
+        const DawaBabyCareGuideList(),
         const SizedBox(height: DawaSpacing.lg),
         DawaCard(
           padding: EdgeInsets.zero,
