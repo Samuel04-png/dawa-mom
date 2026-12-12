@@ -228,7 +228,8 @@ String _babyMessage(DawaHomeBabySummary baby) {
   );
   if (baby.otherChildrenNeedingAction == 0) return message;
   final others = baby.otherChildrenNeedingAction;
-  return '$message ${others == 1 ? '1 more child' : '$others more children'} also need${others == 1 ? 's' : ''} a visit.';
+  final core = message.replaceFirst(' Visit your clinic.', '');
+  return '$core ${others == 1 ? '1 more child needs' : '$others more children need'} a visit.';
 }
 
 /// What Home needs to know about the child whose next step is most urgent

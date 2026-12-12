@@ -679,7 +679,7 @@ class _DawaNotificationsPageState extends State<DawaNotificationsPage> {
                       children: [
                         Expanded(
                           child: Text(
-                            items.isEmpty ? 'No new messages' : 'Recent',
+                            items.isEmpty ? 'Messages' : 'Recent',
                             style: context.dawaCaption,
                           ),
                         ),
@@ -717,7 +717,7 @@ class _DawaNotificationsPageState extends State<DawaNotificationsPage> {
                                 ),
                                 Text(
                                   items.isEmpty
-                                      ? 'You’re all caught up for now.'
+                                      ? 'No new messages'
                                       : 'End of recent updates',
                                   textAlign: TextAlign.center,
                                   style: context.dawaSectionTitle,
@@ -725,7 +725,7 @@ class _DawaNotificationsPageState extends State<DawaNotificationsPage> {
                                 const SizedBox(height: 4),
                                 Text(
                                   items.isEmpty
-                                      ? 'There are no updates in this category.'
+                                      ? 'Reminders and messages from your clinic will show here.'
                                       : 'You’ve reached the end of your recent updates.',
                                   textAlign: TextAlign.center,
                                   style: context.dawaCaption,
