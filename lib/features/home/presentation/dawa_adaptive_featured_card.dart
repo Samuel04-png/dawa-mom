@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -169,7 +170,7 @@ class _CycleDateStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
     final dates = List<DateTime>.generate(
       5,

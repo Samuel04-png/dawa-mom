@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import '/features/profile/data/health_profile_repository.dart';
 
 /// Read-only pregnancy dates and presentation content derived from the
@@ -34,7 +35,7 @@ class DawaPregnancyJourney {
     final due = profile.calculatedDueDate;
     if (start == null || due == null) return null;
 
-    final today = _dateOnly(now ?? DateTime.now());
+    final today = _dateOnly(now ?? clock.now());
     final startDay = _dateOnly(start);
     final dueDay = _dateOnly(due);
     final elapsedDays = today.difference(startDay).inDays;
