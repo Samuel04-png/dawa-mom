@@ -271,7 +271,7 @@ and the separately custom-authorized server-to-server outbox worker.
    tests.
 3. Run free and pay-at-clinic booking, status synchronization, and cancellation
    delivery tests.
-4. Run Airtel/Lipila sandbox payment tests: requested, pending, success,
+4. (Done, confirmed by Samuel 12 Dec 2026.) Run Airtel/Lipila sandbox payment tests: requested, pending, success,
    cancellation, failure, expiry, duplicate/replay, and late success.
 5. Confirm only verified payment success activates the paid appointment and
    triggers one Clinician workflow.
@@ -296,10 +296,10 @@ and the separately custom-authorized server-to-server outbox worker.
 | --- | --- |
 | Migration `202609220001` recorded and 11-argument RPC resolves remotely | Confirmed |
 | Flutter and Supabase CLI point to the same project | Confirmed |
-| Care Plan excluded from Release 1 | Locally gated; production sequencing decision pending |
+| Care Plan in DawaMom | Switched on 12 Dec 2026 (Samuel's decision); `care_plan_items` (202610090001) is already in production |
 | Isolated Release 1 migration/RLS/idempotency validation | Structural pass — [run 38134957088](https://github.com/Samuel04-png/dawa-mom/actions/runs/38134957088); authoritative representative baseline still required |
 | Controlled profile/booking/Clinician connected tests | Blocked |
-| Airtel/Lipila sandbox lifecycle evidence | Blocked |
+| Airtel/Lipila sandbox lifecycle evidence | Tested — confirmed by Samuel, 12 Dec 2026 |
 | Release 1 notification connected evidence | Blocked |
 | Release 2 redemption and Resend isolation | Local UI gate verified; external systems intentionally deferred |
 
