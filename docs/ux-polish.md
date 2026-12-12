@@ -45,6 +45,20 @@ sync, RLS or data models. No packages added.
   and "You're all caught up" no longer contradict a due vaccine.
 - Profile shows **Baby mode · 2 children** instead of "Pregnancy: Not recorded".
 
+### Transitions, nav and readability (P2/P3, added 12 Dec)
+- Page transitions: fade-forward on Android and web, the native slide on iOS (`dawa_design_tokens.dart`).
+- Bottom nav: a soft pill glides to the selected tab (280 ms, ease-out). Under reduced motion it jumps.
+- Sunlight contrast (light theme only; dark values already passed):
+
+  | Colour | Before | After |
+  |---|---|---|
+  | apricot text | 3.3:1 | 5.5:1 |
+  | leaf text | 4.3:1 | 5.4:1 |
+  | muted text on canvas | 4.6:1 | 5.4:1 |
+
+- Text size: `test/dawa_text_scale_test.dart` renders baby mode at 1.3x text on 320 px and 360 px phones and
+  switches child, with no overflow.
+
 ### Feel (P2)
 - `DawaFeedback` (`lib/features/feedback/dawa_feedback.dart`) is one entry point for haptics and sound.
   **Sound is off by default; haptics are on.** It is throttled (haptics 120 ms, sound 600 ms).
@@ -57,22 +71,23 @@ Captured with the same Playwright scripts against the local stack (synthetic acc
 `Dawa_work/phase2_before/mom-*.png` and `Dawa_work/phase2_after/mom-*.png`.
 Side by side (old left, new right) in `Dawa_work/phase2_compare/`:
 - `mom-track-baby.png`, `mom-baby-chanda.png`, `mom-vaccines.png`
-- `mom-home.png`, `mom-care.png`, `mom-notifs.png`, `mom-profile.png`
+- `mom-home.png`, `mom-care.png`, `mom-notifs.png`, `mom-profile.png`, `mom-learn.png`
 
-## Assets (needs licence confirmation)
+## Assets
 | Asset | Used for | Source | Licence |
 |---|---|---|---|
-| assets/lotties/Confetti.json | Baby welcome celebration | Already in repo (origin not recorded) | **Needs licence confirmation** |
-| assets/lotties/Success.json | Existing feedback animation | Already in repo | **Needs licence confirmation** |
-| assets/lotties/Book.json | Existing | Already in repo | **Needs licence confirmation** |
-| assets/lotties/Trophy.json | Existing | Already in repo | **Needs licence confirmation** |
-| assets/audios/sounds/notification_03.mp3 | Success sound (only if user turns sound on) | Already in repo | **Needs licence confirmation** |
-| assets/audios/sounds/notification_05.mp3 | Milestone sound (opt-in) | Already in repo | **Needs licence confirmation** |
-| assets/audios/sounds/error_notification.mp3 | Error sound (opt-in) | Already in repo | **Needs licence confirmation** |
+| assets/lotties/Confetti.json | Baby welcome celebration | Already in repo (origin not recorded) | Approved for use by Samuel, 2026-12-12 |
+| assets/lotties/Success.json | Existing feedback animation | Already in repo | Approved for use by Samuel, 2026-12-12 |
+| assets/lotties/Book.json | Existing | Already in repo | Approved for use by Samuel, 2026-12-12 |
+| assets/lotties/Trophy.json | Existing | Already in repo | Approved for use by Samuel, 2026-12-12 |
+| assets/audios/sounds/notification_03.mp3 | Success sound (only if user turns sound on) | Already in repo | Approved for use by Samuel, 2026-12-12 |
+| assets/audios/sounds/notification_05.mp3 | Milestone sound (opt-in) | Already in repo | Approved for use by Samuel, 2026-12-12 |
+| assets/audios/sounds/error_notification.mp3 | Error sound (opt-in) | Already in repo | Approved for use by Samuel, 2026-12-12 |
 | Baby face, sun, sprout, stars, checks | All animations | Drawn in code (CustomPainter) | Ours |
 
 ## Tests
-- `flutter test`: 362 pass, 2 fail. The 2 failures are in `test/demo_capture_proof_test.dart`. They
+- `flutter test`: 364 pass, 2 fail. The 2 failures are in `test/demo_capture_proof_test.dart`. They fail because their golden images
+  (`demo_assets/raw/...png`) are missing from the repo. They
   fail the same way on the base commit, so these changes did not cause them, but they still fail.
 - New tests:
   - `test/dawa_feedback_test.dart`: default off, mapping, throttling
@@ -81,7 +96,6 @@ Side by side (old left, new right) in `Dawa_work/phase2_compare/`:
 
 ## Needs human review
 - Haptics, sound and the celebration on a real Android and iOS phone (checked on web only).
-- Asset licences above.
 - Whether "Worth asking the nurse" fits the clinical team's tone.
 - Tablet layouts of baby mode (checked at 390 px and 320 px only).
 - No pregnant test account exists locally, so the pregnancy → record birth → celebration path was
