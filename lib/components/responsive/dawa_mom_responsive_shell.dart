@@ -1,3 +1,4 @@
+import '/design_system/dawa_interactions.dart';
 import '/features/feedback/dawa_feedback.dart';
 import '/localization/dawa_localized_material.dart';
 import 'package:flutter/services.dart';
@@ -466,7 +467,37 @@ class _MobileShell extends StatelessWidget {
                     boxShadow: DawaShadows.floating,
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: BottomNavigationBar(
+                  child: Stack(children: [
+                    // A soft pill glides to the selected tab, so the move
+                    // between sections is easy to follow.
+                    if (currentIndex >= 0 && currentIndex < destinations.length)
+                      Positioned.fill(
+                        child: AnimatedAlign(
+                          key: const ValueKey('nav-indicator'),
+                          duration: DawaMotion.resolve(
+                              context, const Duration(milliseconds: 280)),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment(
+                              destinations.length == 1
+                                  ? 0
+                                  : -1 + 2 * currentIndex / (destinations.length - 1),
+                              -0.55),
+                          child: FractionallySizedBox(
+                            widthFactor: 1 / destinations.length,
+                            child: Center(
+                              child: Container(
+                                width: 52,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: DawaColors.primary.withValues(alpha: .12),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    BottomNavigationBar(
                     currentIndex:
                         currentIndex >= 0 && currentIndex < destinations.length
                             ? currentIndex
@@ -475,7 +506,7 @@ class _MobileShell extends StatelessWidget {
                       if (index != currentIndex) DawaFeedback.select();
                       onDestinationSelected(index);
                     },
-                    backgroundColor: DawaColors.surface,
+                    backgroundColor: Colors.transparent,
                     selectedItemColor: DawaColors.primary,
                     unselectedItemColor: DawaColors.muted,
                     selectedFontSize: 10,
@@ -520,6 +551,7 @@ class _MobileShell extends StatelessWidget {
                         )
                         .toList(),
                   ),
+                  ]),
                 ),
               ),
               if (rudoState == RudoPanelState.closed)
