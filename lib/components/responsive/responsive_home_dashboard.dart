@@ -37,6 +37,9 @@ import '/features/notifications/dawa_notifications_page.dart';
 import '/features/period_tracker/domain/period_cycle_summary.dart';
 import '/features/period_tracker/presentation/dawa_daily_check_in_sheet.dart';
 import '/features/profile/data/health_profile_repository.dart';
+import '/features/appointments/data/clinic_visit_repository.dart';
+import '/features/appointments/domain/clinic_visit.dart';
+import '/features/appointments/presentation/dawa_next_clinic_visit_card.dart';
 import '/navbar/appointments/appointment_details/appointment_details_widget.dart';
 import '/navbar/period_tracker/period_tracker_widget.dart';
 
@@ -52,6 +55,7 @@ class DawaMomResponsiveDashboard extends StatefulWidget {
     this.announcementRepository,
     this.visualRotationService,
     this.childHealthRepository,
+    this.clinicVisitRepository,
     this.onReady,
     this.journeyTourKey,
     this.rewardsTourKey,
@@ -67,6 +71,7 @@ class DawaMomResponsiveDashboard extends StatefulWidget {
   final DawaContentAnnouncementRepository? announcementRepository;
   final DawaVisualRotationService? visualRotationService;
   final ChildHealthRepository? childHealthRepository;
+  final ClinicVisitRepository? clinicVisitRepository;
   final VoidCallback? onReady;
   final GlobalKey? journeyTourKey;
   final GlobalKey? rewardsTourKey;
@@ -182,6 +187,7 @@ class _DawaMomResponsiveDashboardState
       ),
       _loadTodayCheckIn(),
       _loadOptionalChildren(),
+      _loadOptionalClinicVisit(),
     ]);
     final profile = results[2] as HealthProfileSnapshot;
     return _DashboardData(
@@ -192,8 +198,20 @@ class _DawaMomResponsiveDashboardState
       learningState: results[4] as DawaLearningState,
       todayCheckIn: results[5] as _TodayCheckInLoad,
       children: results[6] as ChildHealthSnapshot,
+      clinicVisit: results[7] as ClinicVisit?,
       unavailableSections: unavailable,
     );
+  }
+
+  /// A visit the clinic booked is extra information on Home; if it cannot be
+  /// read, Home simply does not show it.
+  Future<ClinicVisit?> _loadOptionalClinicVisit() async {
+    try {
+      return await (widget.clinicVisitRepository ?? ClinicVisitRepository())
+          .next(DateTime.now());
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Child records only matter in baby mode; a failure falls back to the
@@ -467,6 +485,10 @@ class _DawaMomResponsiveDashboardState
           ),
         ],
         const SizedBox(height: DawaSpacing.md),
+        if (data.clinicVisit != null) ...[
+          DawaNextClinicVisitCard(visit: data.clinicVisit!, today: DateTime.now()),
+          const SizedBox(height: DawaSpacing.md),
+        ],
         if (featured.showsAppointmentSupport) ...[
           _HomeAppointmentCard(
             appointment: appointment,
@@ -1584,8 +1606,11 @@ class _DashboardData {
     required this.learningState,
     required this.todayCheckIn,
     this.children = const ChildHealthSnapshot.empty(),
+    this.clinicVisit,
     this.unavailableSections = const <String>{},
   });
+
+  final ClinicVisit? clinicVisit;
 
   final List<Appointment> appointments;
   final DawaCarePlanSnapshot carePlan;
