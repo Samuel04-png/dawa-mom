@@ -1,3 +1,4 @@
+import '/features/feedback/dawa_feedback.dart';
 import '/localization/dawa_localized_material.dart';
 import 'package:flutter/services.dart';
 
@@ -470,7 +471,10 @@ class _MobileShell extends StatelessWidget {
                         currentIndex >= 0 && currentIndex < destinations.length
                             ? currentIndex
                             : 0,
-                    onTap: onDestinationSelected,
+                    onTap: (index) {
+                      if (index != currentIndex) DawaFeedback.select();
+                      onDestinationSelected(index);
+                    },
                     backgroundColor: DawaColors.surface,
                     selectedItemColor: DawaColors.primary,
                     unselectedItemColor: DawaColors.muted,
@@ -519,12 +523,24 @@ class _MobileShell extends StatelessWidget {
                 ),
               ),
               if (rudoState == RudoPanelState.closed)
+                // 36 px visual inside a 44 px touch area, tucked into the
+                // clearance above the bar so it never sits on page content
+                // once the page is scrolled to its end.
                 Positioned(
-                  right: 4,
-                  top: 0,
-                  child: _RudoFloatingLauncher(
-                    onPressed: onOpenRudo,
-                    dimension: 32,
+                  right: 0,
+                  top: -4,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: onOpenRudo,
+                    child: SizedBox.square(
+                      dimension: 44,
+                      child: Center(
+                        child: _RudoFloatingLauncher(
+                          onPressed: onOpenRudo,
+                          dimension: 36,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               if (rudoState == RudoPanelState.minimized)

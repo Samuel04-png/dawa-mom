@@ -1,3 +1,4 @@
+import '/features/feedback/dawa_feedback.dart';
 import '/localization/dawa_localized_material.dart';
 import 'package:intl/intl.dart';
 
@@ -217,8 +218,10 @@ class _DawaDailyCheckInSheetState extends State<DawaDailyCheckInSheet> {
                               ),
                               label: Text(feeling),
                               selected: _feeling == feeling,
-                              onSelected: (_) =>
-                                  setState(() => _feeling = feeling),
+                              onSelected: (_) {
+                                DawaFeedback.select();
+                                setState(() => _feeling = feeling);
+                              },
                             ),
                         ],
                       ),
@@ -236,6 +239,7 @@ class _DawaDailyCheckInSheetState extends State<DawaDailyCheckInSheet> {
                               label: Text(symptom.$1),
                               selected: _selected.contains(symptom.$1),
                               onSelected: (selected) => setState(() {
+                                DawaFeedback.select();
                                 selected
                                     ? _selected.add(symptom.$1)
                                     : _selected.remove(symptom.$1);

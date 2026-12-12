@@ -1,3 +1,5 @@
+import '/features/child_health/presentation/dawa_children_next_step_card.dart';
+import '/features/child_health/data/child_health_repository.dart';
 import 'dart:async';
 
 import '/localization/dawa_localized_material.dart';
@@ -488,12 +490,19 @@ class DawaNotificationsPage extends StatefulWidget {
   const DawaNotificationsPage({
     super.key,
     this.repository,
+    this.children,
+    this.today,
   });
 
   static const routeName = 'Notifications';
   static const routePath = '/notifications';
 
   final DawaNotificationsRepository? repository;
+
+  /// Child records for the "For your children" card. Read live when the
+  /// page uses its own repository; injected in tests.
+  final ChildHealthSnapshot? children;
+  final DateTime? today;
 
   @override
   State<DawaNotificationsPage> createState() => _DawaNotificationsPageState();
@@ -663,11 +672,14 @@ class _DawaNotificationsPageState extends State<DawaNotificationsPage> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if ((_filter == 'All' || _filter == 'Baby') &&
+                        (widget.repository == null || widget.children != null))
+                      DawaChildrenNextStepCard(snapshot: widget.children, today: widget.today),
                     Row(
                       children: [
                         Expanded(
                           child: Text(
-                            items.isEmpty ? 'No updates' : 'Recent',
+                            items.isEmpty ? 'No new messages' : 'Recent',
                             style: context.dawaCaption,
                           ),
                         ),

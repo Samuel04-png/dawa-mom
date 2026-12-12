@@ -1,3 +1,4 @@
+import '/features/child_health/presentation/dawa_children_next_step_card.dart';
 import 'dart:async';
 
 import '/localization/dawa_localized_material.dart';
@@ -473,6 +474,8 @@ class _DawaCarePageState extends State<DawaCarePage> {
                     ),
                     const SizedBox(height: DawaSpacing.md),
                   ],
+                  if (widget.initialAppointments == null)
+                    const DawaChildrenNextStepCard(),
                   if (careSnapshot.connectionState ==
                       ConnectionState.waiting) ...[
                     const DawaLoadingSkeleton(
