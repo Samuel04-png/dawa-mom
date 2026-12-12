@@ -24,12 +24,12 @@ void main() {
     DawaFeedback.debugPreferences = null;
   });
 
-  test('sound is off by default for a new install', () async {
+  test('sound is on by default for a new install, and can be turned off', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await DawaUserPreferencesRepository().load();
-    expect(prefs.soundEffectsEnabled, isFalse);
+    expect(prefs.soundEffectsEnabled, isTrue);
     expect(prefs.hapticFeedbackEnabled, isTrue);
-    expect(const DawaUserPreferences().soundEffectsEnabled, isFalse);
+    expect(const DawaUserPreferences().soundEffectsEnabled, isTrue);
   });
 
   test('each kind maps to its haptic, and only big moments have a sound', () {
