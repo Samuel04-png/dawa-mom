@@ -278,7 +278,7 @@ class _Doses extends StatelessWidget {
                           ].join(' · ')
                         : '${context.tr(switch (dose.status) {
                             VaccineDoseStatus.overdue => 'Late, was due',
-                            VaccineDoseStatus.dueToday => 'Due today,',
+                            VaccineDoseStatus.dueToday => 'Due now, from',
                             VaccineDoseStatus.missed => 'Missed round,',
                             VaccineDoseStatus.windowPassed => 'Ask the clinic, was due',
                             _ => 'Due',
