@@ -79,7 +79,7 @@ class DawaPalette {
     orange: Color(0xFFF27A3F),
     teal: Color(0xFF168B88),
     ink: Color(0xFF13255B),
-    muted: Color(0xFF667197),
+    muted: Color(0xFF5C668C), // 5.4:1 on canvas, readable outdoors
     line: Color(0xFFDFE4F0),
     softBlue: Color(0xFFF0F3FF),
     softGreen: Color(0xFFF0F9ED),

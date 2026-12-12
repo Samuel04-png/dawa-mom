@@ -34,9 +34,10 @@ class BabyPalette {
   static const light = BabyPalette._(
     sun: Color(0xFFF6B81B),
     sunSoft: Color(0xFFFFF4D6),
-    apricot: Color(0xFFE56A2E),
+    // Darkened for sunlight: 5.5:1 on white, 4.9:1 on apricotSoft.
+    apricot: Color(0xFFB04A16),
     apricotSoft: Color(0xFFFFEEE3),
-    leaf: Color(0xFF2E8B3E),
+    leaf: Color(0xFF237A37), // 5.4:1 on white
     leafSoft: Color(0xFFE9F6E7),
     sky: Color(0xFFEEF5FF),
     skyDeep: Color(0xFFD9E8FF),
