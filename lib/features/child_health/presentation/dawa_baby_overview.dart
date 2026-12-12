@@ -23,6 +23,7 @@ import '/design_system/dawa_interactions.dart';
 import '/features/feedback/dawa_feedback.dart';
 import 'baby_dates.dart';
 import 'baby_theme.dart';
+import 'dawa_baby_health_book.dart';
 import 'dawa_baby_vaccine_card.dart';
 import 'dawa_baby_month_guide.dart';
 
@@ -50,6 +51,49 @@ class DawaBabyOverview extends StatefulWidget {
 
 class _DawaBabyOverviewState extends State<DawaBabyOverview> {
   String? _selectedId;
+
+  void _openBook(ChildHealthSnapshot snapshot, ChildProfile child) {
+    DawaBabyHealthBookPage.open(
+      context,
+      DawaBabyHealthBookPage(
+        child: child,
+        vaccines: snapshot.vaccineCardFor(child, _today),
+        supplements: snapshot.supplementCardFor(child, _today),
+        measurements: snapshot.measurementsFor(child),
+        today: _today,
+      ),
+    );
+  }
+
+  /// The mother types the Child Health ID printed on her card. Only her own
+  /// children (already on this phone) can match; nothing is looked up.
+  Future<void> _findByCard(ChildHealthSnapshot snapshot) async {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (context) => const _CardIdDialog(),
+    );
+    if (id == null || !mounted) return;
+    final match = snapshot.children.where((c) => c.childHealthId == id).firstOrNull;
+    if (match == null) {
+      DawaFeedback.warn();
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          key: const ValueKey('baby-card-not-linked'),
+          title: Text(context.tr('This card isn’t on your phone yet')),
+          content: Text(context.tr(
+              'Only your own children show in DawaMom. Show this card at the clinic and ask the nurse to link it to your phone number.')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('OK'))),
+          ],
+        ),
+      );
+      return;
+    }
+    DawaFeedback.success();
+    setState(() => _selectedId = match.id);
+    _openBook(snapshot, match);
+  }
 
   DateTime get _today {
     final now = widget.today ?? DateTime.now();
@@ -226,6 +270,8 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
                 const SizedBox(height: DawaSpacing.sm),
                 _ManageRow(
                   child: child,
+                  onOpenBook: () => _openBook(snapshot, child),
+                  onFindCard: () => _findByCard(snapshot),
                   onEdit: child.enteredByMother ? () => _editChild(child) : null,
                   onShare: () => _shareCard(snapshot, child),
                   onShowId: ChildHealthId.isValid(child.childHealthId)
@@ -323,10 +369,19 @@ class BabyTheme extends StatelessWidget {
 
 /// Quick actions under the header so they are never buried at the bottom.
 class _ManageRow extends StatelessWidget {
-  const _ManageRow({required this.child, required this.onShare, this.onEdit, this.onShowId});
+  const _ManageRow({
+    required this.child,
+    required this.onShare,
+    required this.onOpenBook,
+    required this.onFindCard,
+    this.onEdit,
+    this.onShowId,
+  });
 
   final ChildProfile child;
   final VoidCallback onShare;
+  final VoidCallback onOpenBook;
+  final VoidCallback onFindCard;
   final VoidCallback? onEdit;
   final VoidCallback? onShowId;
 
@@ -354,7 +409,9 @@ class _ManageRow extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
+          chip(const ValueKey('baby-open-book'), Icons.menu_book_rounded, 'Health book', onOpenBook),
           if (onShowId != null) chip(const ValueKey('baby-show-qr'), Icons.qr_code_2_rounded, 'Show card QR', onShowId!),
+          chip(const ValueKey('baby-find-card'), Icons.badge_outlined, 'Open by card ID', onFindCard),
           chip(const ValueKey('baby-share-card'), Icons.picture_as_pdf_outlined, 'Share health card', onShare),
           if (onEdit != null) chip(const ValueKey('baby-edit-birth'), Icons.edit_note_rounded, 'Birth details', onEdit!),
         ],
@@ -1195,4 +1252,56 @@ class _VisitHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+
+class _CardIdDialog extends StatefulWidget {
+  const _CardIdDialog();
+
+  @override
+  State<_CardIdDialog> createState() => _CardIdDialogState();
+}
+
+class _CardIdDialogState extends State<_CardIdDialog> {
+  final _input = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final id = ChildHealthId.normalize(_input.text);
+    if (id == null) {
+      setState(() => _error = context.tr('Type the ID under the QR code, like DWC-7KQM-X3PA.'));
+      return;
+    }
+    Navigator.of(context).pop(id);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(context.tr('Open by card ID')),
+        content: TextField(
+          key: const ValueKey('baby-card-id-input'),
+          controller: _input,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(
+            hintText: 'DWC-7KQM-X3PA',
+            errorText: _error,
+          ),
+          onSubmitted: (_) => _submit(),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(context.tr('Cancel'))),
+          FilledButton(
+            key: const ValueKey('baby-card-id-open'),
+            onPressed: _submit,
+            child: Text(context.tr('Open health book')),
+          ),
+        ],
+      );
 }
