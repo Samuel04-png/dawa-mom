@@ -1,4 +1,5 @@
 import '/design_system/dawa_design_tokens.dart';
+import '/features/confidential_followup/presentation/private_health_details_page.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -278,6 +279,12 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           path: DawaNotificationPreferencesPage.routePath,
           requireAuth: true,
           builder: (context, params) => const DawaNotificationPreferencesPage(),
+        ),
+        FFRoute(
+          name: PrivateHealthDetailsPage.routeName,
+          path: PrivateHealthDetailsPage.routePath,
+          requireAuth: true,
+          builder: (context, params) => const PrivateHealthDetailsPage(),
         ),
         FFRoute(
           name: DawaAppPreferencesPage.routeName,
