@@ -5,6 +5,7 @@ import '/design_system/dawa_design_tokens.dart';
 import '/features/child_health/domain/child_records.dart';
 import '/features/child_health/domain/who_growth.dart';
 import '/features/child_health/presentation/growth_chart.dart';
+import 'baby_dates.dart';
 
 /// Growth recorded by the clinic, against the WHO Child Growth Standards.
 /// The wording is calm and never a diagnosis; flags are for health workers.
@@ -257,7 +258,7 @@ class DawaGrowthHistory extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      localizations.formatMediumDate(newestFirst[i].measuredOn),
+                      localizations.babyDate(newestFirst[i].measuredOn),
                       style: context.dawaBody.copyWith(
                         fontWeight: FontWeight.w600,
                       ),

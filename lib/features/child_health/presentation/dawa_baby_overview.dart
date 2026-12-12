@@ -20,6 +20,7 @@ import '/features/child_health/presentation/child_health_card_pdf.dart';
 import '/features/child_health/presentation/dawa_child_growth_section.dart';
 import '/features/child_health/presentation/dawa_record_birth_sheet.dart';
 import '/features/learning/presentation/dawa_baby_care_pages.dart';
+import 'baby_dates.dart';
 
 /// Track's read-only baby view: the vaccination card and growth chart recorded
 /// by the clinic. The mother can only add or correct birth details here.
@@ -341,7 +342,7 @@ class _BabySummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
     final active = child.isActiveOn(today);
-    final born = localizations.formatMediumDate(child.dateOfBirth);
+    final born = localizations.babyDate(child.dateOfBirth);
     final weight = child.birthWeightKg == null
         ? null
         : '${child.birthWeightKg!.toStringAsFixed(1)} kg';
@@ -410,7 +411,7 @@ class _BabySummaryCard extends StatelessWidget {
                 icon: Icons.event_available_rounded,
                 color: DawaColors.greenDark,
                 title: 'Clinic visit booked',
-                message: localizations.formatMediumDate(upcomingVisit!.date),
+                message: localizations.babyDate(upcomingVisit!.date),
               )
             else ...[
               if (missedVisit != null) ...[
@@ -420,7 +421,7 @@ class _BabySummaryCard extends StatelessWidget {
                   color: DawaColors.warning,
                   title: 'Visit not recorded',
                   message:
-                      '${context.tr('Your visit on')} ${localizations.formatMediumDate(missedVisit!.date)} ${context.tr('was missed. You can book again.')}',
+                      '${context.tr('Your visit on')} ${localizations.babyDate(missedVisit!.date)} ${context.tr('was missed. You can book again.')}',
                 ),
                 const SizedBox(height: DawaSpacing.xs),
               ],
@@ -502,7 +503,7 @@ class _NextDoseBlock extends StatelessWidget {
           : '${context.tr('Next clinic visit')}: ${context.tr(vaccineVisitLabel(next.entry.ageInDays))} · $count · $when',
       message: dueNow
           ? names(visit)
-          : '${localizations.formatMediumDate(next.dueDate)} · ${names(visit)}',
+          : '${localizations.babyDate(next.dueDate)} · ${names(visit)}',
     );
   }
 }
@@ -601,7 +602,27 @@ class _VaccineCardList extends StatelessWidget {
     // Only the next visit to come is opened dose by dose; finished, late and
     // later visits stay on one line so the card is short on a phone.
     final all = groups ?? card.groups;
-    final open = all.where((g) => !g.allGiven && !_late(g)).firstOrNull;
+    final open = all.where((g) => !_settled(g) && !_late(g)).firstOrNull;
+    String labels(VaccineAgeGroup g, VaccineDoseStatus status) => g.doses
+        .where((d) => d.status == status)
+        .map((d) => d.entry.doseLabel)
+        .join(' · ');
+    // One folded line: what is still to catch up, and (calmly) any dose that
+    // is no longer given at this age, so it never reads as "not done yet".
+    String folded(VaccineAgeGroup g) {
+      final late = labels(g, VaccineDoseStatus.overdue);
+      final closed = labels(g, VaccineDoseStatus.windowPassed);
+      if (late.isEmpty && closed.isEmpty) {
+        return g.doses.map((d) => d.entry.doseLabel).join(' · ');
+      }
+      return [
+        if (late.isNotEmpty) '${context.tr('Not recorded yet')}: $late',
+        if (late.isEmpty && labels(g, VaccineDoseStatus.given).isNotEmpty)
+          '${context.tr('Given')}: ${labels(g, VaccineDoseStatus.given)}',
+        if (closed.isNotEmpty)
+          '$closed: ${context.tr('no longer given at this age')}',
+      ].join('\n');
+    }
     return Column(
       key: listKey ?? const ValueKey('baby-vaccine-card'),
       children: [
@@ -622,9 +643,7 @@ class _VaccineCardList extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: DawaSpacing.xs),
                     child: Text(
-                      _late(group)
-                          ? '${context.tr('Not recorded yet')}: ${group.doses.where((d) => d.status != VaccineDoseStatus.given).map((d) => d.entry.doseLabel).join(' · ')}'
-                          : group.doses.map((d) => d.entry.doseLabel).join(' · '),
+                      folded(group),
                       style: context.dawaCaption.copyWith(
                         color: _late(group) ? DawaColors.warning : null,
                       ),
@@ -653,8 +672,15 @@ class _VaccineCardList extends StatelessWidget {
   }
 }
 
-bool _late(VaccineAgeGroup group) => group.doses.any((d) =>
-    d.status == VaccineDoseStatus.overdue || d.status == VaccineDoseStatus.windowPassed);
+/// A visit with a dose that can still be caught up. A dose whose window has
+/// closed is not late: it is no longer given, so it never asks for action.
+bool _late(VaccineAgeGroup group) =>
+    group.doses.any((d) => d.status == VaccineDoseStatus.overdue);
+
+/// Every dose given or no longer given at this age.
+bool _settled(VaccineAgeGroup group) => group.doses.every((d) =>
+    d.status == VaccineDoseStatus.given ||
+    d.status == VaccineDoseStatus.windowPassed);
 
 class _DoseRow extends StatelessWidget {
   const _DoseRow({required this.dose, required this.today});
@@ -700,7 +726,7 @@ class _DoseRow extends StatelessWidget {
     };
     final detail = record != null
         ? [
-            localizations.formatMediumDate(record.dateGiven),
+            localizations.babyDate(record.dateGiven),
             if (record.facilityName != null) record.facilityName!,
           ].join(' · ')
         : dose.status == VaccineDoseStatus.windowPassed
@@ -709,7 +735,7 @@ class _DoseRow extends StatelessWidget {
                 : 'Usual age has passed. Ask your clinic.')
             : dose.status == VaccineDoseStatus.overdue ||
                 dose.status == VaccineDoseStatus.missed
-            ? '${context.tr('Was due')} ${localizations.formatMediumDate(dose.dueDate)}'
+            ? '${context.tr('Was due')} ${localizations.babyDate(dose.dueDate)}'
             : context.tr(vaccineProtects(dose.entry.vaccineCode) ?? dose.entry.vaccineName);
     return Semantics(
       container: true,
@@ -832,7 +858,7 @@ class _SupplementSection extends StatelessWidget {
           title: 'Vitamin A and deworming',
           subtitle: next == null
               ? 'Every 6 months until age 5'
-              : 'Next round ${localizations.formatMediumDate(next.dueDate)}',
+              : 'Next round ${localizations.babyDate(next.dueDate)}',
         ),
         const SizedBox(height: DawaSpacing.sm),
         _VaccineCardList(
@@ -959,7 +985,7 @@ class _VisitHeader extends StatelessWidget {
               Text(vaccineVisitLabel(group.ageInDays), style: context.dawaSectionTitle),
               if (done && given.isNotEmpty)
                 Text(
-                  '${context.tr('Done')} ${localizations.formatMediumDate(given.last)}',
+                  '${context.tr('Done')} ${localizations.babyDate(given.last)}',
                   style: context.dawaCaption.copyWith(color: DawaColors.healthGreen),
                 ),
             ],
@@ -967,7 +993,7 @@ class _VisitHeader extends StatelessWidget {
         ),
         if (!done)
           Text(
-            localizations.formatMediumDate(group.doses.first.dueDate),
+            localizations.babyDate(group.doses.first.dueDate),
             style: context.dawaCaption,
           ),
       ],

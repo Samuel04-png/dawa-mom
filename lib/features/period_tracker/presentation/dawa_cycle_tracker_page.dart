@@ -50,6 +50,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   late Future<_CyclePageData> _data;
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
+
   /// The mode chosen by the user; null follows the life stage default.
   _TrackMode? _selectedMode;
   bool _periodActionBusy = false;
@@ -96,19 +97,28 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   }
 
   Future<_CyclePageData> _load() async {
-    final results = await Future.wait<dynamic>([
-      _service.loadUserSettings(),
-      _service.loadPeriodHistory(),
-      _profiles.load(),
-      _loadChildren(),
-    ]);
+    // Children load on their own: the repository falls back to the copy saved
+    // on this phone, so the baby's card still opens without a connection.
+    final childrenFuture = _loadChildren();
+    final List<dynamic> results;
+    try {
+      results = await Future.wait<dynamic>([
+        _service.loadUserSettings(),
+        _service.loadPeriodHistory(),
+        _profiles.load(),
+      ]);
+    } catch (_) {
+      final children = await childrenFuture;
+      if (children == null || !children.hasChildren) rethrow;
+      return _CyclePageData.offline(children);
+    }
     final settings = results[0] as Map<String, dynamic>?;
     final history = results[1] as List<PeriodRecord>;
     final data = _CyclePageData(
       settings: settings,
       history: history,
       profile: results[2] as HealthProfileSnapshot,
-      children: results[3] as ChildHealthSnapshot?,
+      children: await childrenFuture,
       summary: PeriodCycleSummary.derive(
         now: DateTime.now(),
         settings: settings,
@@ -129,6 +139,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   }
 
   _TrackMode _defaultMode(_CyclePageData data) {
+    if (data.offline) return _TrackMode.baby;
     final today = DateTime.now();
     if (data.profile.isPostnatal &&
         (data.children?.activeChildren(today).isNotEmpty ?? true)) {
@@ -138,6 +149,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   }
 
   List<_TrackMode> _availableModes(_CyclePageData data) {
+    if (data.offline) return const [_TrackMode.baby];
     final showBaby = data.profile.isPostnatal ||
         data.profile.pregnancyStatus == 'pregnant' ||
         (data.children?.hasChildren ?? false);
@@ -584,9 +596,8 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   Widget _buildContent(BuildContext context, _CyclePageData data) {
     final summary = data.summary;
     final modes = _availableModes(data);
-    final mode = modes.contains(_selectedMode)
-        ? _selectedMode!
-        : _defaultMode(data);
+    final mode =
+        modes.contains(_selectedMode) ? _selectedMode! : _defaultMode(data);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -607,12 +618,25 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
             onDismiss: _dismissRoutineFeedback,
           ),
         ],
+        if (data.offline) ...[
+          const SizedBox(height: DawaSpacing.xs),
+          DawaActionFeedback(
+            key: const ValueKey('track-offline-notice'),
+            title: 'You are offline',
+            tone: DawaFeedbackTone.pending,
+            message:
+                'Showing your baby’s card saved on this phone. Your cycle and pregnancy will load when you are back online.',
+            actionLabel: 'Try again',
+            onAction: () => unawaited(_refresh()),
+          ),
+        ],
         const SizedBox(height: DawaSpacing.xs),
-        _TrackerModeSelector(
-          modes: modes,
-          selected: mode,
-          onChanged: (value) => setState(() => _selectedMode = value),
-        ),
+        if (modes.length > 1)
+          _TrackerModeSelector(
+            modes: modes,
+            selected: mode,
+            onChanged: (value) => setState(() => _selectedMode = value),
+          ),
         const SizedBox(height: DawaSpacing.md),
         if (mode == _TrackMode.baby) ...[
           if (data.children == null)
@@ -1819,8 +1843,19 @@ class _CyclePageData {
     required this.profile,
     required this.summary,
     this.children,
-  });
+  }) : offline = false;
 
+  /// Only the baby's saved card could be read: no connection for the rest.
+  _CyclePageData.offline(ChildHealthSnapshot this.children)
+      : settings = null,
+        history = const [],
+        profile = const HealthProfileSnapshot(
+            profile: {}, mother: {}, pregnancy: null, periodSettings: null),
+        summary = PeriodCycleSummary.derive(
+            now: DateTime.now(), settings: null, history: const []),
+        offline = true;
+
+  final bool offline;
   final Map<String, dynamic>? settings;
   final List<PeriodRecord> history;
   final HealthProfileSnapshot profile;

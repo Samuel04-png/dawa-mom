@@ -44,6 +44,29 @@ class ChildHealthRepository {
     }
   }
 
+  static const _growthColumns =
+      'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,facility_name,voided_at';
+
+  /// Growth rows with head circumference. The column arrives with migration
+  /// 202612060001; until it is applied, load the rows without it.
+  Future<dynamic> _measurements(List<String> ids) async {
+    Future<dynamic> query(String columns) =>
+        SupabaseDatabase.instance.runWithFreshSession(
+          () => _client
+              .from('child_growth_measurements')
+              .select(columns)
+              .inFilter('child_id', ids)
+              .isFilter('voided_at', null)
+              .order('measured_on', ascending: true),
+        );
+    try {
+      return await query('$_growthColumns,head_circumference_cm');
+    } on PostgrestException catch (error) {
+      if (error.code != '42703') rethrow;
+      return query(_growthColumns);
+    }
+  }
+
   Future<Map<String, List<Map<String, dynamic>>>> _fetchRows() async {
     List<Map<String, dynamic>> maps(dynamic value) => (value as List)
         .whereType<Map>()
@@ -85,7 +108,7 @@ class ChildHealthRepository {
               'vaccine_code,vaccine_name,dose_number,dose_label,age_in_days,display_order,active,category,max_age_in_days',
             )
             .eq('active', true)
-            .order('display_order'),
+            .order('display_order', ascending: true),
       ),
       SupabaseDatabase.instance.runWithFreshSession(
         () => _client
@@ -96,16 +119,7 @@ class ChildHealthRepository {
             .inFilter('child_id', ids)
             .isFilter('voided_at', null),
       ),
-      SupabaseDatabase.instance.runWithFreshSession(
-        () => _client
-            .from('child_growth_measurements')
-            .select(
-              'id,child_id,measured_on,weight_kg,length_height_cm,measurement_position,muac_cm,facility_name,voided_at',
-            )
-            .inFilter('child_id', ids)
-            .isFilter('voided_at', null)
-            .order('measured_on'),
-      ),
+      _measurements(ids),
     ]);
     return {
       'children': kids,

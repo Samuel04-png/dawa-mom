@@ -6,6 +6,7 @@ import '/design_system/dawa_design_tokens.dart';
 import '/design_system/dawa_page_scaffold.dart';
 import '/features/child_health/data/child_health_repository.dart';
 import '/features/child_health/domain/child_records.dart';
+import 'baby_dates.dart';
 
 /// Opens the birth-details sheet. Returns the saved child id, or null.
 Future<String?> showDawaRecordBirthSheet(
@@ -222,7 +223,7 @@ class _DawaRecordBirthSheetState extends State<DawaRecordBirthSheet> {
                     title: 'Date of birth',
                     subtitle: _dateOfBirth == null
                         ? 'Choose a date'
-                        : localizations.formatMediumDate(_dateOfBirth!),
+                        : localizations.babyDate(_dateOfBirth!),
                     onTap: _pickDate,
                   ),
                 ),
