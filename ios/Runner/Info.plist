@@ -49,6 +49,8 @@
 	<true/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>DawaMom uses the camera to scan the QR on your baby’s health card.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>DawaMom uses the microphone so you can talk to Rudo.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

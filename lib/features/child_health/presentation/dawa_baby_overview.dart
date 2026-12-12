@@ -24,6 +24,7 @@ import '/features/feedback/dawa_feedback.dart';
 import 'baby_dates.dart';
 import 'baby_theme.dart';
 import 'dawa_baby_health_book.dart';
+import 'dawa_card_scanner_page.dart';
 import 'dawa_baby_vaccine_card.dart';
 import 'dawa_baby_month_guide.dart';
 
@@ -36,9 +37,13 @@ class DawaBabyOverview extends StatefulWidget {
     this.repository,
     this.initialChildId,
     this.today,
+    this.scanCard,
   });
 
   final ChildHealthSnapshot snapshot;
+
+  /// Opens the card scanner. Injected in tests (no camera there).
+  final Future<CardScanResult?> Function(BuildContext context)? scanCard;
   final ChildHealthRepository? repository;
   final String? initialChildId;
 
@@ -65,14 +70,24 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
     );
   }
 
-  /// The mother types the Child Health ID printed on her card. Only her own
+  /// The mother scans (or types) the Child Health ID on her card. Only her own
   /// children (already on this phone) can match; nothing is looked up.
   Future<void> _findByCard(ChildHealthSnapshot snapshot) async {
-    final id = await showDialog<String>(
-      context: context,
-      builder: (context) => const _CardIdDialog(),
-    );
+    final scan = widget.scanCard ?? DawaCardScannerPage.open;
+    final result = await scan(context);
+    if (result == null || !mounted) return;
+    final String? id = switch (result) {
+      CardScanFound(:final childHealthId) => childHealthId,
+      CardScanTypeInstead() => await showDialog<String>(
+          context: context,
+          builder: (context) => const _CardIdDialog(),
+        ),
+    };
     if (id == null || !mounted) return;
+    await _openCardId(snapshot, id);
+  }
+
+  Future<void> _openCardId(ChildHealthSnapshot snapshot, String id) async {
     final match = snapshot.children.where((c) => c.childHealthId == id).firstOrNull;
     if (match == null) {
       DawaFeedback.warn();
@@ -411,7 +426,7 @@ class _ManageRow extends StatelessWidget {
         children: [
           chip(const ValueKey('baby-open-book'), Icons.menu_book_rounded, 'Health book', onOpenBook),
           if (onShowId != null) chip(const ValueKey('baby-show-qr'), Icons.qr_code_2_rounded, 'Show card QR', onShowId!),
-          chip(const ValueKey('baby-find-card'), Icons.badge_outlined, 'Open by card ID', onFindCard),
+          chip(const ValueKey('baby-find-card'), Icons.qr_code_scanner_rounded, 'Scan my card', onFindCard),
           chip(const ValueKey('baby-share-card'), Icons.picture_as_pdf_outlined, 'Share health card', onShare),
           if (onEdit != null) chip(const ValueKey('baby-edit-birth'), Icons.edit_note_rounded, 'Birth details', onEdit!),
         ],

@@ -70,9 +70,14 @@ sync, RLS or data models. No packages added.
 - **Open by card ID**: the mother types the ID printed under the QR on her card. Only her **own** children on the
   phone can match, and nothing is looked up on the server. Any other ID explains that the clinic links cards to
   her phone number.
-- **Camera scanning in DawaMom is not added.** It needs a QR scanner package and a camera permission, and
-  DawaMom's rule is no new packages. The `mobile_scanner` add was blocked pending Samuel's OK. Once it's
-  allowed, the scan flow reuses the "Open by card ID" matching, so it is a small change.
+- **Scan my card** (added 12 Dec, `mobile_scanner` approved by Samuel). The chip opens a full-screen camera
+  with a frame (`dawa_card_scanner_page.dart`). It reads the `dawa-child:` QR, or a printed ID, and ignores
+  other QR codes. The ID then goes through the same own-children matching as typing, so nothing is looked up
+  on the server.
+  - "Type the ID instead" is always on screen.
+  - If the camera is denied or missing, the scanner shows a "Type the ID" button instead.
+  - On web it goes straight to typing.
+  - Permissions: iOS `NSCameraUsageDescription`; Android `CAMERA`, with the camera marked as not required.
 
 ### Feel (P2)
 - `DawaFeedback` (`lib/features/feedback/dawa_feedback.dart`) is one entry point for haptics and sound.
