@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '/design_system/dawa_components.dart';
 import '/design_system/dawa_design_tokens.dart';
+import '/features/feedback/dawa_feedback.dart';
+import 'baby_theme.dart';
 import '/features/child_health/domain/baby_month_guide.dart';
 import '/features/child_health/domain/child_records.dart';
 import '/features/child_health/domain/motor_milestones.dart';
@@ -76,6 +78,7 @@ class _DawaBabyMonthGuideState extends State<DawaBabyMonthGuide> {
     final next = Map<String, DateTime>.of(_done);
     value ? next[milestone.id] = widget.today : next.remove(milestone.id);
     setState(() => _done = next);
+    value ? DawaFeedback.select() : DawaFeedback.tap();
     await widget.store.save(widget.child.id, next);
   }
 
@@ -91,7 +94,7 @@ class _DawaBabyMonthGuideState extends State<DawaBabyMonthGuide> {
       key: const ValueKey('baby-month-guide'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DawaSectionHeader(
+        BabySectionTitle(
           title: 'Growing and learning',
           subtitle: '${widget.child.name} · ${context.tr(stage.title)}',
         ),
@@ -117,7 +120,7 @@ class _StageCard extends StatelessWidget {
   final BabyMonthStage stage;
 
   @override
-  Widget build(BuildContext context) => DawaCard(
+  Widget build(BuildContext context) => BabyCard(
         key: ValueKey('baby-stage-${stage.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +160,7 @@ class _StageCard extends StatelessWidget {
             _Tip(
               key: const ValueKey('baby-stage-watch'),
               icon: Icons.warning_amber_rounded,
-              color: DawaColors.danger,
+              color: BabyPalette.current.apricot,
               title: 'When to act',
               text: stage.watchFor,
             ),
@@ -224,7 +227,7 @@ class _MilestoneCard extends StatelessWidget {
       for (final MapEntry(:key, :value) in statuses.entries)
         if (value == MilestoneStatus.askClinic) key.label,
     ];
-    return DawaCard(
+    return BabyCard(
       key: const ValueKey('baby-milestones'),
       padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
       child: Column(
@@ -267,7 +270,11 @@ class _MilestoneCard extends StatelessWidget {
               onChanged: (value) => onChanged(milestone, value ?? false),
               controlAffinity: ListTileControlAffinity.leading,
               contentPadding: EdgeInsets.zero,
-              activeColor: DawaColors.greenDark,
+              activeColor: BabyPalette.current.leaf,
+              secondary: StarTwinkle(
+                trigger: '${milestone.id}-$status',
+                visible: status == MilestoneStatus.done,
+              ),
               title: Text(
                 milestone.label,
                 style: context.dawaBody.copyWith(
@@ -286,12 +293,14 @@ class _MilestoneCard extends StatelessWidget {
                     '${context.tr('Around now')} · ${context.tr(milestone.window)}',
                   MilestoneStatus.notYet => context.tr(milestone.window),
                   MilestoneStatus.askClinic =>
-                    context.tr('Ask your health worker'),
+                    context.tr('Worth asking the nurse'),
                 },
                 style: context.dawaCaption.copyWith(
                   color: status == MilestoneStatus.askClinic
-                      ? DawaColors.danger
-                      : null,
+                      ? BabyPalette.current.apricot
+                      : status == MilestoneStatus.done
+                          ? BabyPalette.current.leaf
+                          : null,
                 ),
               ),
             ),

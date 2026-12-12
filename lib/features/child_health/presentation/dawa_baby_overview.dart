@@ -1,5 +1,4 @@
 import '/localization/dawa_localized_material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -20,7 +19,11 @@ import '/features/child_health/presentation/child_health_card_pdf.dart';
 import '/features/child_health/presentation/dawa_child_growth_section.dart';
 import '/features/child_health/presentation/dawa_record_birth_sheet.dart';
 import '/features/learning/presentation/dawa_baby_care_pages.dart';
+import '/design_system/dawa_interactions.dart';
+import '/features/feedback/dawa_feedback.dart';
 import 'baby_dates.dart';
+import 'baby_theme.dart';
+import 'dawa_baby_vaccine_card.dart';
 import 'dawa_baby_month_guide.dart';
 
 /// Track's read-only baby view: the vaccination card and growth chart recorded
@@ -54,7 +57,8 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
   }
 
   Future<void> _addChild() async {
-    await showDawaRecordBirthSheet(context, repository: widget.repository);
+    final id = await showDawaRecordBirthSheet(context, repository: widget.repository);
+    if (id != null && mounted) setState(() => _selectedId = id);
   }
 
   /// Books a clinic visit for the next doses through the existing booking
@@ -163,124 +167,198 @@ class _DawaBabyOverviewState extends State<DawaBabyOverview> {
         children.first;
     final card = snapshot.vaccineCardFor(child, _today);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Your baby', style: context.dawaTitle),
-        const SizedBox(height: DawaSpacing.xxs),
-        Text(
-          'Vaccines and growth recorded by your clinic.',
-          style: context.dawaBody,
-        ),
-        if (snapshot.cachedAt != null) ...[
-          const SizedBox(height: DawaSpacing.sm),
-          _NoticeRow(
-            key: const ValueKey('baby-offline-copy'),
-            icon: Icons.cloud_off_rounded,
-            color: DawaColors.muted,
-            title: 'Saved on this phone',
-            message:
-                '${context.tr('Updated')} ${_ago(context, snapshot.cachedAt!)}. ${context.tr('Connect to the internet to see new records from your clinic.')}',
-          ),
-        ],
-        if (children.length > 1) ...[
-          const SizedBox(height: DawaSpacing.sm),
+    final supplements = snapshot.supplementCardFor(child, _today);
+    void book() => _bookVisit(child, card, supplements);
+    return BabyTheme(
+      child: Column(
+        key: const ValueKey('baby-mode'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (snapshot.cachedAt != null) ...[
+            _NoticeRow(
+              key: const ValueKey('baby-offline-copy'),
+              icon: Icons.cloud_off_rounded,
+              color: DawaColors.muted,
+              title: 'Saved on this phone',
+              message:
+                  '${context.tr('Updated')} ${_ago(context, snapshot.cachedAt!)}. ${context.tr('Connect to the internet to see new records from your clinic.')}',
+            ),
+            const SizedBox(height: DawaSpacing.sm),
+          ],
           _ChildSwitcher(
             children: children,
             selectedId: child.id,
-            onSelected: (id) => setState(() => _selectedId = id),
+            today: _today,
+            onSelected: (id) {
+              DawaFeedback.select();
+              setState(() => _selectedId = id);
+            },
+            onAdd: _addChild,
           ),
-        ],
-        const SizedBox(height: DawaSpacing.md),
-        _BabySummaryCard(
-          child: child,
-          card: card,
-          today: _today,
-          upcomingVisit: snapshot.upcomingVisitFor(child, _today),
-          missedVisit: snapshot.missedVisitFor(child, _today),
-          onBookVisit: () => _bookVisit(
-            child,
-            card,
-            snapshot.supplementCardFor(child, _today),
-          ),
-        ),
-        if (ChildHealthId.isValid(child.childHealthId)) ...[
           const SizedBox(height: DawaSpacing.sm),
-          _ChildHealthIdCard(id: child.childHealthId!, name: child.name),
-        ],
-        const SizedBox(height: DawaSpacing.lg),
-        DawaSectionHeader(
-          title: 'Vaccination card',
-          subtitle: card.isComplete
-              ? 'All routine vaccines recorded'
-              : '${card.givenCount} of ${card.doses.length} recorded by your clinic',
-        ),
-        const SizedBox(height: DawaSpacing.sm),
-        _VaccineCardList(card: card),
-        const SizedBox(height: DawaSpacing.lg),
-        _SupplementSection(
-          card: snapshot.supplementCardFor(child, _today),
-          ageDays: _today.difference(child.dateOfBirth).inDays,
-        ),
-        const SizedBox(height: DawaSpacing.lg),
-        DawaChildGrowthSection(
-          child: child,
-          measurements: snapshot.measurementsFor(child),
-          today: _today,
-        ),
-        const SizedBox(height: DawaSpacing.lg),
-        DawaBabyMonthGuide(child: child, today: _today),
-        const SizedBox(height: DawaSpacing.lg),
-        const DawaSectionHeader(
-          title: 'Caring for your baby',
-          subtitle: 'Short guides you can read any time',
-        ),
-        const SizedBox(height: DawaSpacing.sm),
-        const DawaBabyCareGuideList(),
-        const SizedBox(height: DawaSpacing.lg),
-        DawaCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              if (child.enteredByMother)
-                DawaActionRow(
-                  key: const ValueKey('baby-edit-birth'),
-                  icon: Icons.edit_note_rounded,
-                  color: DawaColors.orange,
-                  title: 'Birth details',
-                  subtitle: 'Correct the name, date or birth weight you entered',
-                  onTap: () => _editChild(child),
+          AnimatedSwitcher(
+            duration: DawaMotion.resolve(context, DawaMotion.standard),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (w, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(begin: const Offset(0, .02), end: Offset.zero).animate(a),
+                child: w,
+              ),
+            ),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previous.map((w) => IgnorePointer(child: w)), if (current != null) current],
+            ),
+            child: Column(
+              key: ValueKey('baby-page-${child.id}'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _BabySummaryCard(
+                  child: child,
+                  card: card,
+                  today: _today,
+                  upcomingVisit: snapshot.upcomingVisitFor(child, _today),
+                  missedVisit: snapshot.missedVisitFor(child, _today),
+                  onBookVisit: book,
                 ),
-              if (child.enteredByMother) Divider(height: 1, color: DawaColors.line),
-              DawaActionRow(
-                key: const ValueKey('baby-share-card'),
-                icon: Icons.picture_as_pdf_outlined,
-                color: DawaColors.greenDark,
-                title: 'Share health card',
-                subtitle: 'A PDF of vaccines and growth to print or send',
-                onTap: () => _shareCard(snapshot, child),
-              ),
-              Divider(height: 1, color: DawaColors.line),
-              DawaActionRow(
-                key: const ValueKey('baby-add-child'),
-                icon: Icons.person_add_alt_1_rounded,
-                color: DawaColors.orange,
-                title: 'Add another child',
-                subtitle: 'Follow each child under five on one card',
-                onTap: _addChild,
-              ),
-              Divider(height: 1, color: DawaColors.line),
-              DawaActionRow(
-                icon: Icons.calendar_month_rounded,
-                color: DawaColors.greenDark,
-                title: 'Book a clinic visit',
-                subtitle: 'Vaccines and growth checks are recorded at the clinic',
-                onTap: () => context.go('/care'),
-              ),
-            ],
+                const SizedBox(height: DawaSpacing.sm),
+                _ManageRow(
+                  child: child,
+                  onEdit: child.enteredByMother ? () => _editChild(child) : null,
+                  onShare: () => _shareCard(snapshot, child),
+                  onShowId: ChildHealthId.isValid(child.childHealthId)
+                      ? () => _ChildHealthIdCard.enlarge(context, child.childHealthId!, child.name)
+                      : null,
+                ),
+                if (ChildHealthId.isValid(child.childHealthId)) ...[
+                  const SizedBox(height: DawaSpacing.sm),
+                  _ChildHealthIdCard(id: child.childHealthId!, name: child.name),
+                ],
+                const SizedBox(height: DawaSpacing.lg),
+                BabyVaccineCard(
+                  card: card,
+                  childId: child.id,
+                  childName: child.name,
+                  onBook: child.isActiveOn(_today) ? book : null,
+                ),
+                const SizedBox(height: DawaSpacing.lg),
+                _SupplementSection(
+                  card: supplements,
+                  ageDays: _today.difference(child.dateOfBirth).inDays,
+                ),
+                const SizedBox(height: DawaSpacing.lg),
+                DawaChildGrowthSection(
+                  child: child,
+                  measurements: snapshot.measurementsFor(child),
+                  today: _today,
+                ),
+                const SizedBox(height: DawaSpacing.lg),
+                DawaBabyMonthGuide(child: child, today: _today),
+                const SizedBox(height: DawaSpacing.lg),
+                const BabySectionTitle(
+                  title: 'Caring for your baby',
+                  subtitle: 'Short guides you can read any time',
+                ),
+                const SizedBox(height: DawaSpacing.sm),
+                const DawaBabyCareGuideList(),
+                const SizedBox(height: DawaSpacing.lg),
+                BabyCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      DawaActionRow(
+                        key: const ValueKey('baby-add-child'),
+                        icon: Icons.person_add_alt_1_rounded,
+                        color: BabyPalette.current.apricot,
+                        title: 'Add another child',
+                        subtitle: 'Follow each child under five on one card',
+                        onTap: _addChild,
+                      ),
+                      Divider(height: 1, color: BabyPalette.current.line),
+                      DawaActionRow(
+                        icon: Icons.calendar_month_rounded,
+                        color: BabyPalette.current.leaf,
+                        title: 'Book a clinic visit',
+                        subtitle: 'Vaccines and growth checks are recorded at the clinic',
+                        onTap: book,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Marks a subtree as baby mode. Visual only; it carries no data.
+class BabyTheme extends StatelessWidget {
+  const BabyTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BabyPalette.current;
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(primary: p.apricot, secondary: p.leaf),
+        checkboxTheme: CheckboxThemeData(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          fillColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? p.leaf : null,
           ),
         ),
-      ],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Quick actions under the header so they are never buried at the bottom.
+class _ManageRow extends StatelessWidget {
+  const _ManageRow({required this.child, required this.onShare, this.onEdit, this.onShowId});
+
+  final ChildProfile child;
+  final VoidCallback onShare;
+  final VoidCallback? onEdit;
+  final VoidCallback? onShowId;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BabyPalette.current;
+    Widget chip(Key key, IconData icon, String label, VoidCallback onTap) => Padding(
+          padding: const EdgeInsets.only(right: DawaSpacing.xs),
+          child: ActionChip(
+            key: key,
+            avatar: Icon(icon, size: 18, color: p.apricot),
+            label: Text(context.tr(label)),
+            labelStyle: context.dawaCaption.copyWith(color: p.ink, fontWeight: FontWeight.w600),
+            backgroundColor: p.card,
+            side: BorderSide(color: p.line),
+            shape: const StadiumBorder(),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            onPressed: () {
+              DawaFeedback.tap();
+              onTap();
+            },
+          ),
+        );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          if (onShowId != null) chip(const ValueKey('baby-show-qr'), Icons.qr_code_2_rounded, 'Show card QR', onShowId!),
+          chip(const ValueKey('baby-share-card'), Icons.picture_as_pdf_outlined, 'Share health card', onShare),
+          if (onEdit != null) chip(const ValueKey('baby-edit-birth'), Icons.edit_note_rounded, 'Birth details', onEdit!),
+        ],
+      ),
     );
   }
 }
@@ -289,39 +367,154 @@ class _ChildSwitcher extends StatelessWidget {
   const _ChildSwitcher({
     required this.children,
     required this.selectedId,
+    required this.today,
     required this.onSelected,
+    required this.onAdd,
   });
 
   final List<ChildProfile> children;
   final String selectedId;
+  final DateTime today;
   final ValueChanged<String> onSelected;
+  final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 44,
-        child: ListView.separated(
-          key: const ValueKey('baby-child-switcher'),
-          scrollDirection: Axis.horizontal,
-          itemCount: children.length,
-          separatorBuilder: (_, __) => const SizedBox(width: DawaSpacing.xs),
-          itemBuilder: (context, index) {
-            final child = children[index];
-            return ChoiceChip(
-              key: ValueKey('baby-child-${child.id}'),
-              avatar: Icon(
-                Icons.child_care_rounded,
-                size: 18,
-                color: child.id == selectedId
-                    ? DawaColors.orange
-                    : DawaColors.muted,
-              ),
-              label: Text(child.name),
-              selected: child.id == selectedId,
-              onSelected: (_) => onSelected(child.id),
+  Widget build(BuildContext context) {
+    final p = BabyPalette.current;
+    final tones = [p.apricot, p.leaf, p.sun, const Color(0xFF8751B8)];
+    return SizedBox(
+      height: 112,
+      child: ListView.separated(
+        key: const ValueKey('baby-child-switcher'),
+        scrollDirection: Axis.horizontal,
+        itemCount: children.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(width: DawaSpacing.sm),
+        itemBuilder: (context, index) {
+          if (index == children.length) {
+            return _AvatarTile(
+              key: const ValueKey('baby-child-add'),
+              label: context.tr('Add'),
+              caption: null,
+              selected: false,
+              color: p.slate,
+              onTap: onAdd,
+              semantic: context.tr('Add another child'),
+              child: Icon(Icons.add_rounded, color: p.slate, size: 30),
             );
-          },
+          }
+          final child = children[index];
+          final color = tones[index % tones.length];
+          final selected = child.id == selectedId;
+          return _AvatarTile(
+            key: ValueKey('baby-child-${child.id}'),
+            label: child.name,
+            caption: child.enteredByMother
+                ? ChildAge.label(child.dateOfBirth, today)
+                : context.tr('Added by clinic'),
+            selected: selected,
+            color: color,
+            onTap: () => onSelected(child.id),
+            semantic:
+                '${child.name}, ${ChildAge.label(child.dateOfBirth, today)}${selected ? ', ${context.tr('selected')}' : ''}',
+            child: Text(
+              child.name.isEmpty ? '?' : child.name.characters.first.toUpperCase(),
+              style: context.dawaTitle.copyWith(color: Colors.white, fontSize: 24),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AvatarTile extends StatelessWidget {
+  const _AvatarTile({
+    super.key,
+    required this.label,
+    required this.caption,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+    required this.semantic,
+    required this.child,
+  });
+
+  final String label;
+  final String? caption;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+  final String semantic;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = BabyPalette.current;
+    final d = DawaMotion.resolve(context, DawaMotion.standard);
+    final isAdd = caption == null;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semantic,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 76,
+          child: Column(
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.08 : 1,
+                duration: d,
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: d,
+                  width: 60,
+                  height: 60,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? color : Colors.transparent,
+                      width: 3,
+                    ),
+                  ),
+                  child: Container(
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isAdd ? p.card : color,
+                      border: isAdd ? Border.all(color: p.line, width: 1.5) : null,
+                      boxShadow: selected ? BabyShadows.soft : null,
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.dawaCaption.copyWith(
+                  color: p.ink,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              if (caption != null)
+                Text(
+                  caption!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.dawaCaption.copyWith(color: p.inkSoft, fontSize: 11),
+                ),
+            ],
+          ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _BabySummaryCard extends StatelessWidget {
@@ -341,103 +534,113 @@ class _BabySummaryCard extends StatelessWidget {
   final ChildVisit? upcomingVisit;
   final ChildVisit? missedVisit;
 
+  /// One warm line that changes with what is happening.
+  String _warmLine(BuildContext context) {
+    if (!child.isActiveOn(today)) return context.tr('The card stays here to read any time.');
+    if (card.isComplete) return context.tr('Every vaccine is done. You are doing great.');
+    final due = card.overdue.isNotEmpty || card.dueToday.isNotEmpty;
+    if (upcomingVisit != null) return context.tr('Your visit is booked. See you at the clinic.');
+    if (due) return '${child.name}${context.tr('’s vaccines are ready. You are doing great.')}';
+    return context.tr('All caught up for now. You are doing great.');
+  }
+
   @override
   Widget build(BuildContext context) {
+    final p = BabyPalette.current;
     final localizations = MaterialLocalizations.of(context);
     final active = child.isActiveOn(today);
     final born = localizations.babyDate(child.dateOfBirth);
-    final weight = child.birthWeightKg == null
-        ? null
-        : '${child.birthWeightKg!.toStringAsFixed(1)} kg';
-    return DawaCard(
+    final weight = child.birthWeightKg == null ? null : '${child.birthWeightKg!.toStringAsFixed(1)} kg';
+    return BabyWovenBackdrop(
       key: const ValueKey('baby-summary-card'),
-      featured: true,
-      showPattern: true,
-      color: DawaColors.softOrange,
-      borderColor: DawaColors.orange.withValues(alpha: .22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      child.name.toUpperCase(),
-                      style: context.dawaCaption.copyWith(
-                        color: DawaColors.orange,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: .4,
+      child: Padding(
+        padding: const EdgeInsets.all(DawaSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        child.name.toUpperCase(),
+                        style: context.dawaCaption.copyWith(
+                          color: p.apricot,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .6,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: DawaSpacing.xxs),
-                    Text(
-                      active
-                          ? '${ChildAge.label(child.dateOfBirth, today)} old'
-                          : 'Five years and older',
-                      style: context.dawaTitle,
-                    ),
-                    const SizedBox(height: DawaSpacing.xxs),
-                    Text(
-                      weight == null ? 'Born $born' : 'Born $born · $weight',
-                      style: context.dawaCaption,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: DawaSpacing.xs),
-              ExcludeSemantics(
-                child: Image.asset(
-                  DawaArtwork.motherBabyLine,
-                  width: 92,
-                  height: 82,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => DawaIconBadge(
-                    icon: Icons.child_care_rounded,
-                    color: DawaColors.orange,
-                    size: 56,
+                      const SizedBox(height: 2),
+                      Text(
+                        active ? '${ChildAge.label(child.dateOfBirth, today)} old' : 'Five years and older',
+                        style: context.dawaTitle.copyWith(color: p.ink, fontSize: 26, height: 1.1),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        weight == null ? 'Born $born' : 'Born $born · $weight',
+                        style: context.dawaCaption.copyWith(color: p.inkSoft),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _warmLine(context),
+                        key: const ValueKey('baby-warm-line'),
+                        style: context.dawaCaption.copyWith(color: p.ink, fontWeight: FontWeight.w500),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: DawaSpacing.md),
-          _NextDoseBlock(card: card),
-          if (active) ...[
-            const SizedBox(height: DawaSpacing.sm),
-            if (upcomingVisit != null)
-              _NoticeRow(
-                key: const ValueKey('baby-visit-booked'),
-                icon: Icons.event_available_rounded,
-                color: DawaColors.greenDark,
-                title: 'Clinic visit booked',
-                message: localizations.babyDate(upcomingVisit!.date),
-              )
-            else ...[
-              if (missedVisit != null) ...[
-                _NoticeRow(
-                  key: const ValueKey('baby-visit-missed'),
-                  icon: Icons.event_busy_rounded,
-                  color: DawaColors.warning,
-                  title: 'Visit not recorded',
-                  message:
-                      '${context.tr('Your visit on')} ${localizations.babyDate(missedVisit!.date)} ${context.tr('was missed. You can book again.')}',
-                ),
-                const SizedBox(height: DawaSpacing.xs),
+                const SizedBox(width: DawaSpacing.xs),
+                const BabyFaceSun(size: 96),
               ],
-              DawaCompactButton(
-                key: const ValueKey('baby-book-visit'),
-                label: missedVisit != null ? 'Book again' : 'Book a clinic visit',
-                icon: Icons.calendar_month_rounded,
-                filled: true,
-                onPressed: onBookVisit,
-              ),
+            ),
+            const SizedBox(height: DawaSpacing.md),
+            _NextDoseBlock(card: card),
+            if (active) ...[
+              const SizedBox(height: DawaSpacing.sm),
+              if (upcomingVisit != null)
+                _NoticeRow(
+                  key: const ValueKey('baby-visit-booked'),
+                  icon: Icons.event_available_rounded,
+                  color: p.leaf,
+                  title: 'Clinic visit booked',
+                  message: localizations.babyDate(upcomingVisit!.date),
+                )
+              else ...[
+                if (missedVisit != null) ...[
+                  _NoticeRow(
+                    key: const ValueKey('baby-visit-missed'),
+                    icon: Icons.event_busy_rounded,
+                    color: p.apricot,
+                    title: 'Visit not recorded',
+                    message:
+                        '${context.tr('Your visit on')} ${localizations.babyDate(missedVisit!.date)} ${context.tr('was missed. You can book again.')}',
+                  ),
+                  const SizedBox(height: DawaSpacing.xs),
+                ],
+                if (!card.isComplete)
+                  FilledButton.icon(
+                    key: const ValueKey('baby-book-visit'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.ink == BabyPalette.dark.ink ? p.apricot : DawaColors.primary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(48, 48),
+                      shape: const StadiumBorder(),
+                      textStyle: context.dawaSectionTitle.copyWith(fontSize: 15),
+                    ),
+                    onPressed: () {
+                      DawaFeedback.tap();
+                      onBookVisit();
+                    },
+                    icon: const Icon(Icons.calendar_month_rounded, size: 20),
+                    label: Text(context.tr(missedVisit != null ? 'Book again' : 'Book a clinic visit')),
+                  ),
+              ],
             ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -559,8 +762,8 @@ class _NoticeRow extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(DawaSpacing.sm),
         decoration: BoxDecoration(
-          color: DawaColors.surface,
-          borderRadius: BorderRadius.circular(DawaRadii.small),
+          color: BabyPalette.current.card.withValues(alpha: .92),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: color.withValues(alpha: .25)),
         ),
         child: Row(
@@ -630,7 +833,7 @@ class _VaccineCardList extends StatelessWidget {
       key: listKey ?? const ValueKey('baby-vaccine-card'),
       children: [
         for (final group in all) ...[
-          DawaCard(
+          BabyCard(
             padding: const EdgeInsets.fromLTRB(
               DawaSpacing.md,
               DawaSpacing.sm,
@@ -816,19 +1019,7 @@ class _BabyEmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(width: DawaSpacing.xs),
-            ExcludeSemantics(
-              child: Image.asset(
-                DawaArtwork.motherBabyLine,
-                width: 100,
-                height: 110,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => DawaIconBadge(
-                  icon: Icons.child_care_rounded,
-                  color: DawaColors.orange,
-                  size: 56,
-                ),
-              ),
-            ),
+            const BabyFaceSun(size: 92),
           ],
         ),
       );
@@ -857,7 +1048,7 @@ class _SupplementSection extends StatelessWidget {
       key: const ValueKey('baby-supplements'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DawaSectionHeader(
+        BabySectionTitle(
           title: 'Vitamin A and deworming',
           subtitle: next == null
               ? 'Every 6 months until age 5'
@@ -882,7 +1073,9 @@ class _ChildHealthIdCard extends StatelessWidget {
   final String id;
   final String name;
 
-  Future<void> _enlarge(BuildContext context) => showModalBottomSheet<void>(
+  Future<void> _enlarge(BuildContext context) => enlarge(context, id, name);
+
+  static Future<void> enlarge(BuildContext context, String id, String name) => showModalBottomSheet<void>(
         context: context,
         backgroundColor: Colors.transparent,
         builder: (_) => DawaBottomSheetFrame(
@@ -910,7 +1103,7 @@ class _ChildHealthIdCard extends StatelessWidget {
       );
 
   @override
-  Widget build(BuildContext context) => DawaCard(
+  Widget build(BuildContext context) => BabyCard(
         key: const ValueKey('baby-child-health-id'),
         onTap: () => _enlarge(context),
         semanticLabel: 'Child Health ID $id. Tap to show the QR code larger.',

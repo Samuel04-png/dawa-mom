@@ -21,7 +21,7 @@ class DawaUserPreferences {
     this.quietHoursStart = '21:00',
     this.quietHoursEnd = '07:00',
     this.privateLockScreen = true,
-    this.soundEffectsEnabled = true,
+    this.soundEffectsEnabled = false,
     this.reducedAnimations = false,
     this.hapticFeedbackEnabled = true,
   });
@@ -149,7 +149,7 @@ class DawaUserPreferencesRepository {
       quietHoursStart: prefs.getString(_quietHoursStartKey) ?? '21:00',
       quietHoursEnd: prefs.getString(_quietHoursEndKey) ?? '07:00',
       privateLockScreen: prefs.getBool(_privateLockScreenKey) ?? true,
-      soundEffectsEnabled: prefs.getBool(_soundEffectsKey) ?? true,
+      soundEffectsEnabled: prefs.getBool(_soundEffectsKey) ?? false,
       reducedAnimations: prefs.getBool(_reducedAnimationsKey) ?? false,
       hapticFeedbackEnabled: prefs.getBool(_hapticFeedbackKey) ?? true,
     );

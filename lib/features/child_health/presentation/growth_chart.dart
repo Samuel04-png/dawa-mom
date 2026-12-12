@@ -46,7 +46,21 @@ class GrowthChart extends StatelessWidget {
     required this.palette,
     required this.semanticLabel,
     this.height = 220,
+    this.progress = 1,
+    this.selectedIndex,
+    this.onPointTap,
   });
+
+  /// 0 → 1 while the chart draws in: band fades, lines draw, then the
+  /// child's points appear oldest first. 1 draws everything.
+  final double progress;
+
+  /// The point shown enlarged with a ring, if any.
+  final int? selectedIndex;
+
+  /// Called with the index of the nearest point (within a finger's reach),
+  /// or null when the tap was away from every point.
+  final ValueChanged<int?>? onPointTap;
 
   final WhoGrowthReference reference;
   final ChildSex sex;
@@ -65,15 +79,15 @@ class GrowthChart extends StatelessWidget {
     List<(double, double)> line(double z) => reference.curve(indicator, sex, z,
         fromX: axis.min, toX: axis.max, step: axis.step);
     final textScale = MediaQuery.textScalerOf(context);
-    return Semantics(
-      label: semanticLabel,
-      image: true,
-      child: ExcludeSemantics(
-        child: SizedBox(
+    final hits = <Offset>[];
+    final paint = SizedBox(
           height: height,
           width: double.infinity,
           child: CustomPaint(
             painter: _GrowthChartPainter(
+              progress: progress.clamp(0, 1),
+              selectedIndex: selectedIndex,
+              hits: hits,
               median: line(0),
               sd2: line(2),
               sd2neg: line(-2),
@@ -86,7 +100,29 @@ class GrowthChart extends StatelessWidget {
               fontFamily: DefaultTextStyle.of(context).style.fontFamily,
             ),
           ),
-        ),
+        );
+    return Semantics(
+      label: semanticLabel,
+      image: true,
+      child: ExcludeSemantics(
+        child: onPointTap == null
+            ? paint
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  int? nearest;
+                  var best = 28.0;
+                  for (var i = 0; i < hits.length; i++) {
+                    final d = (hits[i] - details.localPosition).distance;
+                    if (d < best) {
+                      best = d;
+                      nearest = i;
+                    }
+                  }
+                  onPointTap!(nearest);
+                },
+                child: paint,
+              ),
       ),
     );
   }
@@ -166,8 +202,16 @@ class _GrowthChartPainter extends CustomPainter {
     required this.unit,
     required this.labelSize,
     this.fontFamily,
-  });
+    this.progress = 1,
+    this.selectedIndex,
+    List<Offset>? hits,
+  }) : hits = hits ?? <Offset>[];
 
+  final double progress;
+  final int? selectedIndex;
+
+  /// Filled during paint with each point's position, for tap hit-testing.
+  final List<Offset> hits;
   final String? fontFamily;
   final List<(double, double)> median, sd2, sd2neg, sd3neg, points;
   final _ChartAxis axis;
@@ -234,7 +278,9 @@ class _GrowthChartPainter extends CustomPainter {
     band.close();
     canvas.save();
     canvas.clipRect(plot);
-    canvas.drawPath(band, Paint()..color = palette.band);
+    final lineProgress = ((progress - .1) / .6).clamp(0.0, 1.0);
+    canvas.drawPath(
+        band, Paint()..color = palette.band.withValues(alpha: palette.band.a * (progress / .3).clamp(0.0, 1.0)));
 
     void curve(List<(double, double)> line, Color color, double width, {bool dashed = false}) {
       final paint = Paint()
@@ -252,11 +298,17 @@ class _GrowthChartPainter extends CustomPainter {
         }
       }
       if (!dashed) {
-        canvas.drawPath(path, paint);
+        if (lineProgress >= 1) {
+          canvas.drawPath(path, paint);
+        } else {
+          for (final metric in path.computeMetrics()) {
+            canvas.drawPath(metric.extractPath(0, metric.length * lineProgress), paint);
+          }
+        }
         return;
       }
       for (final metric in path.computeMetrics()) {
-        for (var d = 0.0; d < metric.length; d += 9) {
+        for (var d = 0.0; d < metric.length * lineProgress; d += 9) {
           canvas.drawPath(metric.extractPath(d, math.min(d + 5, metric.length)), paint);
         }
       }
@@ -281,11 +333,25 @@ class _GrowthChartPainter extends CustomPainter {
           path.lineTo(o.dx, o.dy);
         }
       }
-      canvas.drawPath(path, childLine);
-      for (final p in points) {
-        final o = at(p.$1, p.$2);
-        canvas.drawCircle(o, 5, Paint()..color = palette.surface);
-        canvas.drawCircle(o, 3.6, Paint()..color = palette.point);
+      final childProgress = ((progress - .55) / .45).clamp(0.0, 1.0);
+      for (final metric in path.computeMetrics()) {
+        canvas.drawPath(metric.extractPath(0, metric.length * childProgress), childLine);
+      }
+      hits.clear();
+      for (var i = 0; i < points.length; i++) {
+        final o = at(points[i].$1, points[i].$2);
+        hits.add(o);
+        final appear = points.length == 1 ? childProgress : (childProgress * points.length - i).clamp(0.0, 1.0);
+        if (appear <= 0) continue;
+        final selected = i == selectedIndex;
+        final last = i == points.length - 1;
+        if (selected) {
+          canvas.drawCircle(o, 11, Paint()..color = palette.point.withValues(alpha: .18));
+        } else if (last && progress >= 1) {
+          canvas.drawCircle(o, 8, Paint()..color = palette.point.withValues(alpha: .14));
+        }
+        canvas.drawCircle(o, (selected ? 7 : 5) * appear, Paint()..color = palette.surface);
+        canvas.drawCircle(o, (selected ? 5.2 : 3.6) * appear, Paint()..color = palette.point);
       }
     }
     canvas.restore();
@@ -314,6 +380,8 @@ class _GrowthChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GrowthChartPainter old) =>
       old.points != points ||
+      old.progress != progress ||
+      old.selectedIndex != selectedIndex ||
       old.axis.min != axis.min ||
       old.axis.max != axis.max ||
       old.median != median ||
