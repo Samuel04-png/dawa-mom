@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 /// A complete set of DawaMom colour values for one brightness.
@@ -78,7 +79,7 @@ class DawaPalette {
     orange: Color(0xFFF27A3F),
     teal: Color(0xFF168B88),
     ink: Color(0xFF13255B),
-    muted: Color(0xFF667197),
+    muted: Color(0xFF5C668C), // 5.4:1 on canvas, readable outdoors
     line: Color(0xFFDFE4F0),
     softBlue: Color(0xFFF0F3FF),
     softGreen: Color(0xFFF0F9ED),
@@ -327,6 +328,16 @@ abstract final class DawaTheme {
       focusColor: DawaColors.primary.withValues(alpha: 0.12),
       hoverColor: DawaColors.primary.withValues(alpha: 0.06),
       splashColor: DawaColors.primary.withValues(alpha: 0.08),
+      // Calm fade-forward on Android and web, native slide on iOS. Pushed
+      // pages use the theme; disableAnimations still shortens them.
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+      }),
     );
 
     return base.copyWith(

@@ -1,3 +1,4 @@
+import '/features/feedback/dawa_feedback.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -739,6 +740,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
                   focusedDay: _focusedDay,
                   selectedDayPredicate: (day) => isSameDay(day, _selectedDay),
                   onDaySelected: (selected, focused) {
+                    DawaFeedback.select();
                     setState(() {
                       _selectedDay = selected;
                       _focusedDay = focused;
@@ -1474,7 +1476,10 @@ class _TrackerModeSelector extends StatelessWidget {
           child: DawaSegmentedControl(
             keyPrefix: 'track-mode',
             selectedIndex: modes.indexOf(selected),
-            onSelected: (index) => onChanged(modes[index]),
+            onSelected: (index) {
+              if (modes[index] != selected) DawaFeedback.select();
+              onChanged(modes[index]);
+            },
             items: [for (final mode in modes) _item(mode)],
           ),
         ),

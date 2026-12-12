@@ -1,3 +1,4 @@
+import '/features/child_health/domain/child_next_steps.dart';
 import '/features/appointments/domain/appointment.dart';
 import '/features/care_plan/domain/dawa_care_item.dart';
 import '/features/period_tracker/domain/period_cycle_summary.dart';
@@ -219,23 +220,20 @@ abstract final class DawaHomePresentationMapper {
 }
 
 String _babyMessage(DawaHomeBabySummary baby) {
-  if (baby.overdueCount > 0) {
-    return baby.overdueCount == 1
-        ? '1 vaccine is past its date. Visit your clinic.'
-        : '${baby.overdueCount} vaccines are past their date. Visit your clinic.';
-  }
-  if (baby.scheduleComplete) {
-    return 'All routine vaccines recorded. Keep up growth checks.';
-  }
-  final days = baby.daysUntilNextDose;
-  final doses = baby.nextDoseLabels.join(', ');
-  if (days == null || doses.isEmpty) return 'Open Track for the vaccination card.';
-  if (days <= 0) return 'Vaccines due today: $doses.';
-  if (days == 1) return 'Next vaccines tomorrow: $doses.';
-  return 'Next vaccines in $days days: $doses.';
+  final message = childVaccineMessage(
+    overdueCount: baby.overdueCount,
+    scheduleComplete: baby.scheduleComplete,
+    daysUntilNextDose: baby.daysUntilNextDose,
+    nextDoseLabels: baby.nextDoseLabels,
+  );
+  if (baby.otherChildrenNeedingAction == 0) return message;
+  final others = baby.otherChildrenNeedingAction;
+  final core = message.replaceFirst(' Visit your clinic.', '');
+  return '$core ${others == 1 ? '1 more child needs' : '$others more children need'} a visit.';
 }
 
-/// What Home needs to know about the youngest child under five. Built from
+/// What Home needs to know about the child whose next step is most urgent
+/// (the youngest when none is due). Built from
 /// the clinic-recorded vaccine card; it never calculates clinical status.
 class DawaHomeBabySummary {
   const DawaHomeBabySummary({
@@ -245,6 +243,7 @@ class DawaHomeBabySummary {
     required this.scheduleComplete,
     this.nextDoseLabels = const [],
     this.daysUntilNextDose,
+    this.otherChildrenNeedingAction = 0,
   });
 
   final String name;
@@ -253,6 +252,10 @@ class DawaHomeBabySummary {
   final bool scheduleComplete;
   final List<String> nextDoseLabels;
   final int? daysUntilNextDose;
+
+  /// Other children under five with a vaccine past its date or due today,
+  /// so one child's card never hides another's.
+  final int otherChildrenNeedingAction;
 }
 
 String _ordinal(int value) => switch (value) {
