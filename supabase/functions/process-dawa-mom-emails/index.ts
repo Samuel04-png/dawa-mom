@@ -1,5 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { isAuthorizedWorker } from '../_shared/worker_auth.ts';
 
 type Job = { id: string; profile_id: string; event_key: 'welcome' | 'reward_unlocked' | 'voucher_claimed'; attempt_count: number };
 type Message = { to: string; subject: string; text: string; html: string };
@@ -7,8 +8,7 @@ type SupabaseAdmin = SupabaseClient<any, 'public', any>;
 
 Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  const secret = Deno.env.get('DAWA_MOM_EMAIL_WORKER_SECRET');
-  if (!secret || request.headers.get('x-worker-secret') !== secret) {
+  if (!isAuthorizedWorker(request.headers.get('x-worker-secret'), 'DAWA_MOM_EMAIL_WORKER_SECRET', 'DAWA_MOM_WORKER_SECRET')) {
     return json({ error: 'Unauthorized' }, 401);
   }
   const url = Deno.env.get('SUPABASE_URL');

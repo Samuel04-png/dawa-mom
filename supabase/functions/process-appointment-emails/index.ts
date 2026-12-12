@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { isAuthorizedWorker } from "../_shared/worker_auth.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 type OutboxJob = {
@@ -336,8 +337,7 @@ async function complete(
 
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const workerSecret = Deno.env.get("APPOINTMENT_EMAIL_WORKER_SECRET");
-  if (!workerSecret || request.headers.get("x-worker-secret") !== workerSecret) {
+  if (!isAuthorizedWorker(request.headers.get("x-worker-secret"), "APPOINTMENT_EMAIL_WORKER_SECRET", "DAWA_MOM_WORKER_SECRET")) {
     return json({ error: "Unauthorized" }, 401);
   }
 

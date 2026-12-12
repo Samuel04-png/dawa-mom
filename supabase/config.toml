@@ -23,3 +23,6 @@ verify_jwt = true
 
 [functions.receive-dawa-clinician-child-health]
 verify_jwt = false
+
+[functions.process-dawa-mom-emails]
+verify_jwt = false
