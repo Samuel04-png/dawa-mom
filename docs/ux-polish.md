@@ -59,9 +59,24 @@ sync, RLS or data models. No packages added.
 - Text size: `test/dawa_text_scale_test.dart` renders baby mode at 1.3x text on 320 px and 360 px phones and
   switches child, with no overflow.
 
+### Health book (added 12 Dec)
+- **Health book** chip in baby mode opens `DawaBabyHealthBookPage` with a soft rising fade. It is the same record
+  the clinic keeps, in friendly words:
+  - a cover with name, age, a "vaccines due now" chip and the **Child Health ID QR**
+  - "When Mwila was born"
+  - vaccines with drawn checks, given date and where
+  - vitamin A and deworming
+  - weight and height
+- **Open by card ID**: the mother types the ID printed under the QR on her card. Only her **own** children on the
+  phone can match, and nothing is looked up on the server. Any other ID explains that the clinic links cards to
+  her phone number.
+- **Camera scanning in DawaMom is not added.** It needs a QR scanner package and a camera permission, and
+  DawaMom's rule is no new packages. The `mobile_scanner` add was blocked pending Samuel's OK. Once it's
+  allowed, the scan flow reuses the "Open by card ID" matching, so it is a small change.
+
 ### Feel (P2)
 - `DawaFeedback` (`lib/features/feedback/dawa_feedback.dart`) is one entry point for haptics and sound.
-  **Sound is off by default; haptics are on.** It is throttled (haptics 120 ms, sound 600 ms).
+  **Sound is on by default (Samuel, 12 Dec), and the App preferences › Sound effects switch turns it off. Haptics are on.** It is throttled (haptics 120 ms, sound 600 ms).
   Sound uses only bundled assets.
 - Selection haptics on the bottom nav, cycle calendar days, the Track mode switch and check-in chips.
 - The Rudo launcher has a 44 px touch target.
@@ -86,7 +101,7 @@ Side by side (old left, new right) in `Dawa_work/phase2_compare/`:
 | Baby face, sun, sprout, stars, checks | All animations | Drawn in code (CustomPainter) | Ours |
 
 ## Tests
-- `flutter test`: 364 pass, 2 fail. The 2 failures are in `test/demo_capture_proof_test.dart`. They fail because their golden images
+- `flutter test`: 367 pass, 2 fail. The 2 failures are in `test/demo_capture_proof_test.dart`. They fail because their golden images
   (`demo_assets/raw/...png`) are missing from the repo. They
   fail the same way on the base commit, so these changes did not cause them, but they still fail.
 - New tests:
