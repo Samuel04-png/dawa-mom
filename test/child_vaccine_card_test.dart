@@ -102,7 +102,21 @@ void main() {
         .firstWhere((d) => d.entry.vaccineCode == 'OPV' && d.entry.doseNumber == 0);
     expect(bcg.status, VaccineDoseStatus.given);
     expect(bcg.record!.facilityName, 'Synthetic Health Post');
-    expect(opv0.status, VaccineDoseStatus.overdue);
+    // Voided, so not given; birth doses stay "due" for 14 days, not late.
+    expect(opv0.status, VaccineDoseStatus.dueToday);
+  });
+
+  test('birth doses become overdue only after the 14-day birth window', () {
+    VaccineDoseStatus bcgAt(int day) => ChildVaccineCard.build(
+          child: baby(dob),
+          schedule: seededSchedule(),
+          records: const [],
+          today: dob.add(Duration(days: day)),
+          overdueGraceDays: ChildVaccineRules.motherOverdueGraceDays,
+        ).doses.firstWhere((d) => d.entry.vaccineCode == 'BCG').status;
+    expect(bcgAt(3), VaccineDoseStatus.dueToday);
+    expect(bcgAt(14), VaccineDoseStatus.dueToday);
+    expect(bcgAt(15), VaccineDoseStatus.overdue);
   });
 
   test('future doses are upcoming and grouped by visit age', () {

@@ -14,7 +14,7 @@ const allowedStatuses = new Set([
 
 type JsonRecord = Record<string, unknown>;
 
-Deno.serve(async (req) => {
+export async function handleRequest(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -38,6 +38,10 @@ Deno.serve(async (req) => {
     payload = parsed;
   } catch {
     return response({ error: 'Invalid JSON payload.' }, 400);
+  }
+
+  if (text(payload.event_type)?.toLowerCase() === 'clinic_visit.upsert') {
+    return await applyClinicVisit(payload);
   }
 
   const eventId = uuid(payload.event_id);
@@ -153,7 +157,66 @@ Deno.serve(async (req) => {
     error: 'The appointment update could not be applied right now.',
     retryable: true,
   }, 500);
-});
+}
+
+if (import.meta.main) {
+  Deno.serve(handleRequest);
+}
+
+/**
+ * A visit the clinician booked for the mother (not one she booked herself).
+ * Only date, time, clinic name, kind and status are accepted.
+ */
+export function clinicVisitPayload(payload: JsonRecord): JsonRecord | null {
+  const visitId = text(payload.visit_id);
+  const motherId = uuid(payload.source_mother_id);
+  const visitDate = optionalDate(payload.visit_date);
+  const status = text(payload.status)?.toLowerCase() ?? 'scheduled';
+  const kind = text(payload.visit_kind) ?? 'clinic_visit';
+  if (!visitId || visitId.length > 120 || !motherId || !visitDate) return null;
+  if (!['scheduled', 'cancelled', 'completed'].includes(status)) return null;
+  if (!['clinic_visit', 'child_immunization'].includes(kind)) return null;
+  return {
+    visit_id: visitId,
+    source_mother_id: motherId,
+    visit_date: visitDate,
+    start_time: optionalTime(payload.start_time),
+    clinic_name: boundedText(payload.clinic_name, 120),
+    visit_kind: kind,
+    status,
+    source_updated_at: optionalTimestamp(payload.source_updated_at),
+  };
+}
+
+async function applyClinicVisit(payload: JsonRecord): Promise<Response> {
+  const eventId = uuid(payload.event_id);
+  const visit = clinicVisitPayload(payload);
+  if (!eventId || !visit) {
+    return response({ code: 'INVALID_CLINIC_VISIT', error: 'Invalid clinic visit event.', retryable: false }, 400);
+  }
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceRoleKey) {
+    return response({ error: 'Supabase service credentials are missing.' }, 500);
+  }
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await supabase.rpc('apply_dawa_clinician_clinic_visit', {
+    p_event_id: eventId,
+    p_payload: visit,
+  });
+  if (!error && isRecord(data)) return response(data);
+  if (error?.code === 'P0002') {
+    // The mother has not reached DawaMom yet; the clinician worker retries.
+    return response({ code: 'MOTHER_NOT_FOUND', error: 'The mother was not found.', retryable: true }, 404);
+  }
+  if (error?.code === '22023') {
+    return response({ code: 'INVALID_CLINIC_VISIT', error: 'Invalid clinic visit event.', retryable: false }, 400);
+  }
+  console.error('[receive-dawa-clinician-appointment-status] Clinic visit sync failed.');
+  return response({ code: 'CLINIC_VISIT_SYNC_FAILED', error: 'The visit could not be saved right now.', retryable: true }, 500);
+}
 
 function isRecord(value: unknown): value is JsonRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
