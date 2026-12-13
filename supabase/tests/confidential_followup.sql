@@ -94,5 +94,15 @@ do $$ begin
 end $$;
 reset role;
 
+-- Signed-out (anon): nothing.
+do $$ begin
+  if has_table_privilege('anon', 'public.mother_private_health', 'select')
+     or has_table_privilege('anon', 'public.confidential_followup', 'select')
+     or has_table_privilege('anon', 'public.app_feature_flags', 'select')
+     or has_function_privilege('anon', 'public.confidential_followup_enabled()', 'execute') then
+    raise exception 'anon has access';
+  end if;
+end $$;
+
 select 'confidential_followup: ok';
 rollback;
