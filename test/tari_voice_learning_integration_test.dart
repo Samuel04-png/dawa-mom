@@ -586,7 +586,7 @@ void main() {
     }
   });
   testWidgets(
-      'Tonga without a bundled clip uses the Tonga transcript for synthesis',
+      'Tonga without a bundled clip explains audio is coming instead of failing',
       (tester) async {
     final voice = ControlledVoice();
     await pumpPage(tester, DawaAudioLessonPage(voiceService: voice));
@@ -600,8 +600,8 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump();
     expect(voice.audioCalls, 0);
-    expect(voice.speakCalls, 1);
-    expect(voice.language, 'Tonga');
+    expect(voice.speakCalls, 0);
+    expect(find.textContaining('Tonga audio is coming soon'), findsOneWidget);
   });
   test('Chrome can request a language before its locale list exists', () {
     expect(
@@ -614,7 +614,7 @@ void main() {
         'sn_ZW');
   });
   test(
-      'native recognition prefers exact locale and rejects unavailable languages',
+      'native recognition prefers exact locale and falls back to English',
       () {
     expect(
         VoiceService.recognitionLocale(
@@ -629,11 +629,25 @@ void main() {
             isWeb: false),
         'en_GB');
     expect(
-        () => VoiceService.recognitionLocale(
+        VoiceService.recognitionLocale(
             requestedLocale: 'sn_ZW',
-            availableLocales: ['en_US'],
+            availableLocales: ['fr_FR', 'en_US', 'en_ZA'],
             isWeb: false),
-        throwsStateError);
+        'en_ZA');
+    // Recognisers that cannot list locales still get a usable language.
+    expect(
+        VoiceService.recognitionLocale(
+            requestedLocale: 'bem_ZM', availableLocales: [], isWeb: false),
+        'en-US');
+    expect(
+        VoiceService.recognitionLocale(
+            requestedLocale: 'en_US', availableLocales: [], isWeb: false),
+        'en_US');
+    // No English either: use the device default rather than failing.
+    expect(
+        VoiceService.recognitionLocale(
+            requestedLocale: 'sn_ZW', availableLocales: ['fr_FR'], isWeb: false),
+        isNull);
   });
   testWidgets(
       'browser recognition error leaves a retryable mic without sending a message',
@@ -686,11 +700,23 @@ void main() {
             (r) => r.keys.toSet().difference({'text', 'language'}).isEmpty),
         isTrue);
   });
-  test('cloud failure is surfaced instead of switching to the device voice',
+  test('cloud failure falls back to the device voice so audio still plays',
       () async {
     ttsFails = true;
-    await expectLater(VoiceService().speakText('Hello.', 'english'),
-        throwsA(isA<FunctionException>()));
+    final calls = <MethodCall>[];
+    const channel = MethodChannel('flutter_tts');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return 1;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding
+        .instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    await VoiceService().speakText('Hello.', 'english');
+    expect(
+        calls.where((c) => c.method == 'speak').map((c) => c.arguments),
+        ['Hello.']);
   });
   test('streamed WAV headers are repaired without altering MP3 bytes', () {
     final wav = Uint8List(48);

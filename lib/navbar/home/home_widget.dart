@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '/design_system/dawa_design_tokens.dart';
 import 'dart:async';
 
@@ -1375,8 +1376,15 @@ class _SupabaseAIChatModalState extends State<AIChatModal>
     } catch (error) {
       if (!mounted || generation != _voiceGeneration) return;
       debugPrint('Voice recognition failed to start: $error');
+      final reason = error.toString().toLowerCase();
       _showVoiceError(
-        'Voice could not start. Check microphone permission and device language support, or type your message.',
+        reason.contains('not available')
+            ? (kIsWeb
+                ? 'This browser cannot do voice. Open DawaMom in Chrome, or type your message.'
+                : 'This phone has no speech service. Install or update the Google app, then try again, or type your message.')
+            : (kIsWeb
+                ? 'Voice could not start. Allow the microphone for this site, then try again, or type your message.'
+                : 'Voice could not start. Allow the microphone for DawaMom in your phone settings, then try again, or type your message.'),
       );
       if (mounted) {
         setState(() {
@@ -1394,9 +1402,11 @@ class _SupabaseAIChatModalState extends State<AIChatModal>
     final normalized = code.toLowerCase().replaceAll('_', '-');
     final message = normalized.contains('not-allowed') ||
             normalized.contains('permission')
-        ? 'Microphone access was blocked. Allow it in Chrome site settings, then try again.'
+        ? (kIsWeb
+            ? 'Microphone access was blocked. Allow it in your browser site settings, then try again.'
+            : 'Microphone access was blocked. Allow it for DawaMom in your phone settings, then try again.')
         : normalized.contains('language')
-            ? 'The browser could not recognize this language. Try English in your Rudo language settings, or type your message.'
+            ? 'Voice could not recognize this language. Try English in your Rudo language settings, or type your message.'
             : normalized.contains('network')
                 ? 'Speech recognition could not connect. Check your internet connection, then try again.'
                 : 'No speech was recognized. Tap the mic to try again, or type your message.';
