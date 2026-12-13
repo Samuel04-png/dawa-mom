@@ -882,11 +882,26 @@ class _DawaAudioLessonPageState extends State<DawaAudioLessonPage> {
     }
 
     if (bytes != null) {
-      await _voiceService.playAudio(bytes);
-      return;
+      try {
+        await _voiceService.playAudio(bytes);
+        return;
+      } catch (error) {
+        // Some phones cannot decode a file in the background player; read the
+        // same transcript with the phone's voice rather than staying silent.
+        debugPrint('Bundled lesson audio could not play: $error');
+        await _voiceService.speakWithDeviceVoice(_transcript, language);
+        return;
+      }
+    }
+    if (!VoiceService.mansaTtsLanguages
+        .contains(_mansaKey(language.toLowerCase()))) {
+      throw _NoLessonAudio(language);
     }
     await _voiceService.speakText(_transcript, language);
   }
+
+  static String _mansaKey(String language) =>
+      language == 'nyanja' ? 'chinyanja' : language;
 
   @override
   void initState() {
@@ -928,12 +943,14 @@ class _DawaAudioLessonPageState extends State<DawaAudioLessonPage> {
       if (next.coins > state.coins) {
         unawaited(DawaFeedbackEffects.learningAwardConfirmed());
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Audio could not play. The full transcript is available below.',
+              error is _NoLessonAudio
+                  ? '${error.language} audio is coming soon. Read the ${error.language} transcript below, or choose another language to listen.'
+                  : 'Audio could not play. The full transcript is available below.',
             ),
           ),
         );
@@ -1394,4 +1411,9 @@ class _DawaPregnancyGuidesPageState extends State<DawaPregnancyGuidesPage> {
       ),
     );
   }
+}
+
+class _NoLessonAudio implements Exception {
+  const _NoLessonAudio(this.language);
+  final String language;
 }

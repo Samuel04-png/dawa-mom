@@ -145,14 +145,30 @@ class VoiceService {
     _onFinalResult = onFinalResult;
     _onPartialResult = onPartialResult;
     _onRecognitionError = onRecognitionError;
+    _retriedInEnglish = false;
     _speechReady = _speechReady ||
         await _speech.initialize(
           onError: (error) {
             debugPrint('Speech recognition error: $error');
+            // Browsers (and some Android recognisers) cannot recognise
+            // Shona, Bemba, Nyanja and Ndebele. Retry once in English so
+            // code-switched speech still works instead of failing.
+            if (!_retriedInEnglish &&
+                error.errorMsg.toLowerCase().contains('language') &&
+                !(_activeLocale ?? '').toLowerCase().startsWith('en')) {
+              _retriedInEnglish = true;
+              _restarting = true;
+              unawaited(_listen(englishFallbackLocale)
+                  .whenComplete(() => _restarting = false)
+                  .catchError((Object e) =>
+                      _onRecognitionError?.call(error.errorMsg)));
+              return;
+            }
             _onRecognitionError?.call(error.errorMsg);
           },
           onStatus: (status) {
             debugPrint('Speech recognition status: $status');
+            if (_restarting) return;
             if (status == 'done' || status == 'notListening') {
               _emitFinalResultIfNeeded();
             } else if (status == 'doneNoResult' && _lastWords.trim().isEmpty) {
@@ -168,16 +184,36 @@ class VoiceService {
     final requestedLocale = _localeForLanguage(language);
     // The browser plugin exposes only the current recognition language,
     // often empty before listen(). It cannot enumerate supported languages.
-    final locales = kIsWeb
-        ? <String>[]
-        : (await _speech.locales()).map((locale) => locale.localeId).toList();
+    var locales = <String>[];
+    if (!kIsWeb) {
+      try {
+        locales = (await _speech.locales())
+            .map((locale) => locale.localeId)
+            .toList();
+      } catch (error) {
+        debugPrint('Speech locales unavailable: $error');
+      }
+    }
     final locale = recognitionLocale(
         requestedLocale: requestedLocale,
         availableLocales: locales,
         isWeb: kIsWeb);
+    await _listen(locale);
+  }
+
+  static const String englishFallbackLocale = 'en-US';
+
+  bool _retriedInEnglish = false;
+  bool _restarting = false;
+  String? _activeLocale;
+
+  Future<void> _listen(String? locale) async {
+    _activeLocale = locale;
+    if (_speech.isListening) await _speech.cancel();
     await _speech.listen(
       listenOptions: SpeechListenOptions(
-        localeId: locale.replaceAll('_', '-'),
+        // Null lets the device use its own default recogniser language.
+        localeId: locale?.replaceAll('_', '-'),
         listenFor: const Duration(seconds: 45),
         // Allow time to begin speaking; tighten the pause after the first words.
         pauseFor: const Duration(seconds: 8),
@@ -201,24 +237,42 @@ class VoiceService {
     );
   }
 
+  /// Picks the recogniser locale. Never fails: most phones have no Shona,
+  /// Bemba, Nyanja or Ndebele recogniser, and some report no locales at all,
+  /// so fall back to English (which also handles code-switched speech) and
+  /// finally to the device default (null).
   @visibleForTesting
-  static String recognitionLocale({
+  static String? recognitionLocale({
     required String requestedLocale,
     required Iterable<String> availableLocales,
     required bool isWeb,
   }) {
     if (isWeb) return requestedLocale;
     String normalized(String value) => value.replaceAll('_', '-').toLowerCase();
+    String language(String value) => normalized(value).split('-').first;
     final locales = availableLocales.toList();
+    if (locales.isEmpty) {
+      // Some recognisers (e.g. Samsung, Android 13+) cannot list locales but
+      // still recognise English well.
+      return language(requestedLocale) == 'en'
+          ? requestedLocale
+          : englishFallbackLocale;
+    }
     for (final locale in locales) {
       if (normalized(locale) == normalized(requestedLocale)) return locale;
     }
     for (final locale in locales) {
-      if (normalized(locale).split('-').first ==
-          normalized(requestedLocale).split('-').first) return locale;
+      if (language(locale) == language(requestedLocale)) return locale;
     }
-    throw StateError(
-        'Speech recognition is unavailable for this language on this device.');
+    for (final preferred in const ['en-zm', 'en-za', 'en-gb', 'en-us']) {
+      for (final locale in locales) {
+        if (normalized(locale) == preferred) return locale;
+      }
+    }
+    for (final locale in locales) {
+      if (language(locale) == 'en') return locale;
+    }
+    return null;
   }
 
   Future<void> cancelListening() async {
@@ -259,14 +313,33 @@ class VoiceService {
 
     final epoch = _playbackEpoch;
     final generationTimer = Stopwatch()..start();
-    final audioBytes = await synthesizeSpeech(trimmedText, language);
+    Uint8List audioBytes;
+    try {
+      audioBytes = await synthesizeSpeech(trimmedText, language)
+          .timeout(cloudVoiceTimeout);
+      if (audioBytes.isEmpty) throw StateError('Cloud voice returned no audio.');
+    } catch (error) {
+      // Slow or no data, a signed-out session, or a language the cloud voice
+      // does not cover: speak with the phone's own voice instead of failing.
+      debugPrint('Cloud voice unavailable, using device voice: $error');
+      if (epoch != _playbackEpoch) return;
+      await speakWithDeviceVoice(trimmedText, language);
+      return;
+    }
     debugPrint(
         '[Rudo timing] tts_generation_ms=${generationTimer.elapsedMilliseconds}');
     if (epoch != _playbackEpoch) return;
-    // Provider errors are surfaced to the caller. Do not silently substitute
-    // a different device voice for the selected cloud voice.
-    await playAudio(audioBytes, mimeType: audioMimeType(audioBytes));
+    try {
+      await playAudio(audioBytes, mimeType: audioMimeType(audioBytes));
+    } catch (error) {
+      debugPrint('Cloud audio could not play, using device voice: $error');
+      if (epoch != _playbackEpoch) return;
+      await speakWithDeviceVoice(trimmedText, language);
+    }
   }
+
+  /// How long to wait for cloud speech before using the device voice.
+  static const Duration cloudVoiceTimeout = Duration(seconds: 25);
 
   Future<void> playAudio(
     Uint8List audioBytes, {
@@ -332,11 +405,32 @@ class VoiceService {
     await _audioPlayer?.stop();
     await fallbackTts.stop();
     await fallbackTts.awaitSpeakCompletion(true);
-    await fallbackTts.setLanguage(_ttsLocaleForLanguage(language));
-    await fallbackTts.setSpeechRate(0.46);
+    await _setDeviceVoiceLanguage(fallbackTts, _ttsLocaleForLanguage(language));
+    await fallbackTts.setSpeechRate(kIsWeb ? 0.9 : 0.46);
     await fallbackTts.setPitch(1.0);
     await fallbackTts.setVolume(1.0);
     await fallbackTts.speak(trimmedText);
+  }
+
+  /// Phones rarely ship a Shona/Bemba/Nyanja voice. Use it when present,
+  /// otherwise an English voice, rather than failing silently.
+  Future<void> _setDeviceVoiceLanguage(FlutterTts tts, String locale) async {
+    final candidates = <String>{
+      locale,
+      if (!locale.startsWith('en')) ...['en-ZA', 'en-GB', englishFallbackLocale],
+    };
+    for (final candidate in candidates) {
+      try {
+        if (!kIsWeb) {
+          final available = await tts.isLanguageAvailable(candidate);
+          if (available != true && available != 1) continue;
+        }
+        final result = await tts.setLanguage(candidate);
+        if (result == null || result == 1 || result == true) return;
+      } catch (error) {
+        debugPrint('Device voice language $candidate unavailable: $error');
+      }
+    }
   }
 
   Future<void> stopPlayback() async {
