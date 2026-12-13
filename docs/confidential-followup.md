@@ -38,3 +38,8 @@ build flag off the app makes no request for this at all.
 - `supabase/tests/confidential_followup.sql`: own-only access, no app
   writes to clinic state, nothing queued while off, minimal payload,
   idempotent and order-safe receiver. **Not run yet** (local Docker was down).
+
+## Switched on 13 Dec 2026
+Applied 202612120004 and 202612130001; server flag ON; receiver and outbox
+deployed; DAWA_CLINICIAN_FOLLOWUP_URL set. Mothers see the screens only in a
+build made with --dart-define=DAWA_CONFIDENTIAL_FOLLOWUP_ENABLED=true.
