@@ -25,7 +25,8 @@ type OutboxJob = {
     | 'appointment.cancelled'
     | RiskAlertEventType
     | CareItemEventType
-    | ChildEventType;
+    | ChildEventType
+    | 'confidential_followup.self_report';
   aggregate_type: 'mother' | 'appointment' | 'risk_alert' | 'care_item' | 'child';
   aggregate_id: string;
   payload: JsonRecord;
@@ -62,6 +63,8 @@ Deno.serve(async (req) => {
   // Postnatal child sync is optional for the same reason: a missing endpoint
   // holds only child events.
   const childUrl = Deno.env.get('DAWA_CLINICIAN_CHILD_URL');
+  // Confidential follow-up (off by default): optional, holds only its own events.
+  const followupUrl = Deno.env.get('DAWA_CLINICIAN_FOLLOWUP_URL');
   if (!supabaseUrl || !serviceRoleKey || !syncSecret || !patientUrl || !appointmentUrl) {
     return response({ error: 'Integration worker is not configured.' }, 500);
   }
@@ -110,6 +113,7 @@ Deno.serve(async (req) => {
         riskAlertUrl,
         careItemUrl,
         childUrl,
+        followupUrl,
       );
     } catch {
       result = {
@@ -170,7 +174,11 @@ async function deliverJob(
   riskAlertUrl: string | undefined,
   careItemUrl: string | undefined,
   childUrl: string | undefined,
+  followupUrl?: string,
 ): Promise<DeliveryResult> {
+  if (job.event_type === 'confidential_followup.self_report') {
+    return deliverFollowupSelfReport(supabase, job, syncSecret, followupUrl);
+  }
   if (job.event_type === 'child.upsert' || job.event_type === 'child.archived') {
     return deliverChildJob(supabase, job, syncSecret, childUrl);
   }
@@ -678,4 +686,65 @@ function response(body: JsonRecord, status = 200): Response {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+/**
+ * The mother's opt-in self-report. Reads her answer at delivery time (so a
+ * removal is never overtaken by an older answer) and sends only the mother
+ * id and positive / negative / null.
+ */
+async function deliverFollowupSelfReport(
+  supabase: SupabaseAdmin,
+  job: OutboxJob,
+  syncSecret: string,
+  followupUrl: string | undefined,
+): Promise<DeliveryResult> {
+  if (!followupUrl) {
+    return {
+      success: false,
+      destinationId: null,
+      errorCode: 'FOLLOWUP_ENDPOINT_NOT_CONFIGURED',
+      retryable: true,
+    };
+  }
+  const { data: mother, error } = await supabase
+    .from('mothers')
+    .select('profile_id')
+    .eq('id', job.aggregate_id)
+    .maybeSingle();
+  if (error || !mother) {
+    return { success: false, destinationId: null, errorCode: 'MOTHER_NOT_FOUND', retryable: Boolean(error) };
+  }
+  const { data: answer } = await supabase
+    .from('mother_private_health')
+    .select('self_status')
+    .eq('profile_id', mother.profile_id)
+    .maybeSingle();
+
+  const upstream = await fetch(followupUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-dawa-sync-secret': syncSecret },
+    body: JSON.stringify({
+      event_id: job.event_id,
+      event_type: job.event_type,
+      source_mother_id: job.aggregate_id,
+      self_status: answer?.self_status ?? null,
+    }),
+  });
+  let payload: JsonRecord = {};
+  try {
+    const parsed = await upstream.json();
+    if (isRecord(parsed)) payload = parsed;
+  } catch {
+    // Status code is enough.
+  }
+  if (upstream.ok) return { success: true, destinationId: null, errorCode: null, retryable: false };
+  const code = optionalText(payload.code) ?? `HTTP_${upstream.status}`;
+  return {
+    success: false,
+    destinationId: null,
+    errorCode: code.slice(0, 120),
+    retryable: payload.retryable === true || upstream.status === 408 ||
+      upstream.status === 429 || upstream.status >= 500 || code === 'PATIENT_NOT_SYNCED',
+  };
 }

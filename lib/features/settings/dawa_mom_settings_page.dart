@@ -1,4 +1,6 @@
 import '/features/child_health/data/child_health_repository.dart';
+import '/features/confidential_followup/data/confidential_followup_repository.dart';
+import '/features/confidential_followup/presentation/private_health_details_page.dart';
 import '/features/child_health/domain/child_records.dart';
 import '/navbar/period_tracker/period_tracker_widget.dart';
 import '/localization/dawa_localized_material.dart';
@@ -49,6 +51,11 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
   late final DawaLearningRepository _learningRepository;
   late Future<DawaLearningState> _learningState;
   late Future<ChildHealthSnapshot?> _children;
+  // No request at all while the build flag is off.
+  final Future<bool> _privateHealthAvailable =
+      DawaReleaseFeatures.confidentialFollowupEnabled
+          ? ConfidentialFollowupRepository().enabled()
+          : Future.value(false);
 
   Future<ChildHealthSnapshot?> _loadChildren() async {
     final repository = widget.childHealthRepository ??
@@ -663,6 +670,22 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                             icon: Icons.lock_outline_rounded,
                             title: 'Privacy',
                             onTap: _changePassword,
+                          ),
+                          // Optional and never prompted: only a neutral row,
+                          // and only while the follow-up feature is on.
+                          FutureBuilder<bool>(
+                            future: _privateHealthAvailable,
+                            builder: (context, available) =>
+                                available.data == true
+                                    ? _DawaSettingsRow(
+                                        icon: Icons.shield_outlined,
+                                        title: 'Private health details',
+                                        trailing: 'Optional',
+                                        onTap: () => context.push(
+                                            PrivateHealthDetailsPage
+                                                .routePath),
+                                      )
+                                    : const SizedBox.shrink(),
                           ),
                           _DawaSettingsRow(
                             icon: Icons.tour_outlined,

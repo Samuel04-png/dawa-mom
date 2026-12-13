@@ -13,6 +13,15 @@ abstract final class DawaReleaseFeatures {
     defaultValue: true,
   );
 
+  /// Confidential follow-up (HIV, mother and HIV-exposed baby). OFF.
+  /// Needs this build flag AND the server flag `confidential_followup`
+  /// (app_feature_flags, migration 202612120004). While either is off the
+  /// app shows nothing and makes no request for it.
+  static const confidentialFollowupEnabled = bool.fromEnvironment(
+    'DAWA_CONFIDENTIAL_FOLLOWUP_ENABLED',
+    defaultValue: false,
+  );
+
   static const voucherRedemptionEnabled = bool.fromEnvironment(
     'DAWA_VOUCHER_REDEMPTION_ENABLED',
     defaultValue: false,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:clock/clock.dart' as fixed_clock;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,7 +44,8 @@ class DawaVisualRotationService {
     DateTime Function()? clock,
     String? sessionToken,
   })  : _preferences = preferences ?? SharedPreferences.getInstance(),
-        _clock = clock ?? DateTime.now,
+        // clock.now is the real time in the app and can be pinned in tests.
+        _clock = clock ?? fixed_clock.clock.now,
         _sessionToken =
             sessionToken ?? DateTime.now().microsecondsSinceEpoch.toString();
 
