@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import '/design_system/dawa_interactions.dart';
+import '/features/feedback/dawa_feedback.dart';
+import 'baby_celebration.dart';
+import 'baby_theme.dart';
 import '/localization/dawa_localized_material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,24 +19,34 @@ Future<String?> showDawaRecordBirthSheet(
   BuildContext context, {
   ChildHealthRepository? repository,
   ChildProfile? editing,
-}) =>
-    showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.46),
-      builder: (_) => DawaRecordBirthSheet(
-        repository: repository,
-        editing: editing,
-      ),
-    );
+}) async {
+  String? savedName;
+  final id = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: 0.46),
+    builder: (_) => DawaRecordBirthSheet(
+      repository: repository,
+      editing: editing,
+      onSaved: (name) => savedName = name,
+    ),
+  );
+  if (id != null && editing == null && savedName != null && context.mounted) {
+    await showBabyCelebration(context, childId: id, name: savedName!);
+  }
+  return id;
+}
 
 class DawaRecordBirthSheet extends StatefulWidget {
-  const DawaRecordBirthSheet({super.key, this.repository, this.editing});
+  const DawaRecordBirthSheet({super.key, this.repository, this.editing, this.onSaved});
 
   final ChildHealthRepository? repository;
   final ChildProfile? editing;
+
+  /// Called with the child's name once the save is confirmed.
+  final ValueChanged<String>? onSaved;
 
   @override
   State<DawaRecordBirthSheet> createState() => _DawaRecordBirthSheetState();
@@ -44,6 +60,7 @@ class _DawaRecordBirthSheetState extends State<DawaRecordBirthSheet> {
   ChildSex? _sex;
   DateTime? _dateOfBirth;
   bool _saving = false;
+  bool _done = false;
   String? _error;
 
   bool get _editing => widget.editing != null;
@@ -122,6 +139,13 @@ class _DawaRecordBirthSheetState extends State<DawaRecordBirthSheet> {
           ? (await repository.updateBirth(widget.editing!.id, details)
               .then((_) => widget.editing!.id))
           : await repository.recordBirth(details);
+      if (!mounted) return;
+      widget.onSaved?.call(details.name.trim());
+      unawaited(DawaFeedback.success());
+      // The button becomes a check for a moment before the sheet slides away.
+      setState(() => _done = true);
+      await Future<void>.delayed(
+          DawaMotion.resolve(context, const Duration(milliseconds: 650)));
       if (!mounted) return;
       Navigator.of(context).pop(id);
     } on ChildHealthException catch (error) {
@@ -287,12 +311,36 @@ class _DawaRecordBirthSheetState extends State<DawaRecordBirthSheet> {
                   ),
                 ],
                 const SizedBox(height: DawaSpacing.lg),
-                DawaPrimaryButton(
-                  key: const ValueKey('birth-save'),
-                  label: _editing ? 'Save changes' : 'Start baby mode',
-                  icon: Icons.check_rounded,
-                  busy: _saving,
-                  onPressed: _saving ? null : _save,
+                AnimatedSwitcher(
+                  duration: DawaMotion.resolve(context, DawaMotion.standard),
+                  child: _done
+                      ? Container(
+                          key: const ValueKey('birth-saved-check'),
+                          height: 52,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: BabyPalette.current.leafSoft,
+                            borderRadius: BorderRadius.circular(DawaRadii.pill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const DrawnCheck(size: 28),
+                              const SizedBox(width: DawaSpacing.xs),
+                              Text(
+                                _editing ? 'Saved' : 'Baby mode is ready',
+                                style: context.dawaSectionTitle.copyWith(color: BabyPalette.current.leaf),
+                              ),
+                            ],
+                          ),
+                        )
+                      : DawaPrimaryButton(
+                          key: const ValueKey('birth-save'),
+                          label: _editing ? 'Save changes' : 'Start baby mode',
+                          icon: Icons.check_rounded,
+                          busy: _saving,
+                          onPressed: _saving ? null : _save,
+                        ),
                 ),
                 const SizedBox(height: DawaSpacing.xs),
                 Text(

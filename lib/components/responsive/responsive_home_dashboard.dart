@@ -1,3 +1,4 @@
+import '/features/child_health/domain/child_next_steps.dart';
 import 'dart:async';
 
 import 'package:flutter_animate/flutter_animate.dart';
@@ -1595,23 +1596,28 @@ class _DashboardData {
   final ChildHealthSnapshot children;
   final Set<String> unavailableSections;
 
-  /// The youngest child under five leads baby mode on Home.
+  /// The child whose vaccine step is most urgent leads baby mode on Home;
+  /// with nothing due, the youngest does. Care and Notifications use the
+  /// same order (see childNextSteps).
   DawaHomeBabySummary? get babySummary {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final active = children.activeChildren(today)
-      ..sort((a, b) => b.dateOfBirth.compareTo(a.dateOfBirth));
-    if (active.isEmpty) return null;
-    final child = active.first;
-    final card = children.vaccineCardFor(child, today);
-    final next = card.next;
+    final steps = childNextSteps(children, today);
+    if (steps.isEmpty) return null;
+    final lead = steps.first.needsAction
+        ? steps.first
+        : (steps.toList()
+              ..sort((a, b) => b.child.dateOfBirth.compareTo(a.child.dateOfBirth)))
+            .first;
     return DawaHomeBabySummary(
-      name: child.name,
-      ageLabel: ChildAge.label(child.dateOfBirth, today),
-      overdueCount: card.overdue.length,
-      scheduleComplete: card.isComplete,
-      nextDoseLabels: [for (final dose in card.nextVisit) dose.entry.doseLabel],
-      daysUntilNextDose: next?.dueDate.difference(today).inDays,
+      name: lead.child.name,
+      ageLabel: ChildAge.label(lead.child.dateOfBirth, today),
+      overdueCount: lead.card.overdue.length,
+      scheduleComplete: lead.card.isComplete,
+      nextDoseLabels: lead.doseLabels,
+      daysUntilNextDose: lead.daysUntil,
+      otherChildrenNeedingAction:
+          steps.where((s) => s.needsAction && s.child.id != lead.child.id).length,
     );
   }
 

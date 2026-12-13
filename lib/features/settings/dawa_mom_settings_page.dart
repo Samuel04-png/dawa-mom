@@ -1,3 +1,6 @@
+import '/features/child_health/data/child_health_repository.dart';
+import '/features/child_health/domain/child_records.dart';
+import '/navbar/period_tracker/period_tracker_widget.dart';
 import '/localization/dawa_localized_material.dart';
 
 import '/auth/login/login_widget.dart';
@@ -22,12 +25,17 @@ class DawaMomSettingsPage extends StatefulWidget {
   const DawaMomSettingsPage({
     super.key,
     HealthProfileRepository? profileRepository,
+    this.childHealthRepository,
   }) : _profileRepository = profileRepository;
 
   static const routeName = 'Settings';
   static const routePath = '/settings';
 
   final HealthProfileRepository? _profileRepository;
+
+  /// Children for the health summary. Read live only when the page owns its
+  /// profile repository, so tests stay offline.
+  final ChildHealthRepository? childHealthRepository;
 
   @override
   State<DawaMomSettingsPage> createState() => _DawaMomSettingsPageState();
@@ -40,10 +48,23 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
   late Future<DawaUserPreferences> _preferences;
   late final DawaLearningRepository _learningRepository;
   late Future<DawaLearningState> _learningState;
+  late Future<ChildHealthSnapshot?> _children;
+
+  Future<ChildHealthSnapshot?> _loadChildren() async {
+    final repository = widget.childHealthRepository ??
+        (widget._profileRepository == null ? ChildHealthRepository() : null);
+    if (repository == null) return null;
+    try {
+      return await repository.load();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    _children = _loadChildren();
     _profiles = widget._profileRepository ?? HealthProfileRepository();
     _profile = _profiles.load();
     _preferencesRepository = DawaUserPreferencesRepository();
@@ -473,17 +494,39 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                   spacing: DawaSpacing.xs,
                   runSpacing: DawaSpacing.xs,
                   children: [
-                    DawaMetricTile(
-                      icon: Icons.pregnant_woman_rounded,
-                      color: DawaColors.purple,
-                      label: 'Pregnancy',
-                      value: profile.pregnancyWeek == null
-                          ? 'Not recorded'
-                          : '${profile.pregnancyWeek} weeks',
-                      helper: profile.trimester == null
-                          ? 'Update profile'
-                          : 'Trimester ${profile.trimester}',
-                      onTap: _openCompletionHub,
+                    FutureBuilder<ChildHealthSnapshot?>(
+                      future: _children,
+                      builder: (context, childSnap) {
+                        final now = DateTime.now();
+                        final kids = childSnap.data
+                                ?.activeChildren(DateTime(now.year, now.month, now.day)) ??
+                            const <ChildProfile>[];
+                        // A mother in baby mode sees her children here, not
+                        // "Pregnancy: Not recorded".
+                        if (profile.pregnancyWeek == null && kids.isNotEmpty) {
+                          return DawaMetricTile(
+                            key: const ValueKey('profile-baby-mode'),
+                            icon: Icons.child_care_rounded,
+                            color: DawaColors.orange,
+                            label: 'Baby mode',
+                            value: kids.length == 1 ? '1 child' : '${kids.length} children',
+                            helper: kids.map((c) => c.name).join(', '),
+                            onTap: () => context.go(PeriodTrackerWidget.routePath),
+                          );
+                        }
+                        return DawaMetricTile(
+                          icon: Icons.pregnant_woman_rounded,
+                          color: DawaColors.purple,
+                          label: 'Pregnancy',
+                          value: profile.pregnancyWeek == null
+                              ? 'Not recorded'
+                              : '${profile.pregnancyWeek} weeks',
+                          helper: profile.trimester == null
+                              ? 'Update profile'
+                              : 'Trimester ${profile.trimester}',
+                          onTap: _openCompletionHub,
+                        );
+                      },
                     ),
                     DawaMetricTile(
                       icon: Icons.water_drop_rounded,

@@ -190,7 +190,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Below the expected range'), findsOneWidget);
+    expect(find.textContaining('a little small for'), findsOneWidget);
     expect(find.byKey(const ValueKey('baby-growth-chart-weightForAge')),
         findsOneWidget);
     // MUAC is a plain value for the mother, never a colour zone.
