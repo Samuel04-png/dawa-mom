@@ -1008,7 +1008,7 @@ class _DoseRow extends StatelessWidget {
             if (record.facilityName != null) record.facilityName!,
           ].join(' · ')
         : dose.status == VaccineDoseStatus.windowPassed
-            ? context.tr(dose.entry.ageInDays == 0 && dose.entry.vaccineCode != 'BCG'
+            ? context.tr(ChildVaccineRules.isOpv0(dose.entry)
                 ? 'Birth dose window passed. Ask your clinic.'
                 : 'Usual age has passed. Ask your clinic.')
             : dose.status == VaccineDoseStatus.overdue ||

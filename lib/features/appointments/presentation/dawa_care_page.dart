@@ -2319,7 +2319,7 @@ class _CarePlanLaterStepsState extends State<_CarePlanLaterSteps> {
           ),
           // Extra steps grow in rather than the card jumping.
           AnimatedSize(
-            duration: dawaMotion(context, const Duration(milliseconds: 220)),
+            duration: DawaMotion.resolve(context, DawaMotion.standard),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: Column(

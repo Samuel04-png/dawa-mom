@@ -347,7 +347,7 @@ class _DoseLine extends StatelessWidget {
         ),
       VaccineDoseStatus.upcoming => (Icon(Icons.radio_button_unchecked_rounded, color: p.slate, size: 22), 'Upcoming'),
       VaccineDoseStatus.missed => (Icon(Icons.remove_circle_outline_rounded, color: p.slate, size: 22), 'Not recorded'),
-      VaccineDoseStatus.windowPassed => (Icon(Icons.help_outline_rounded, color: p.slate, size: 22), 'Ask your clinic'),
+      VaccineDoseStatus.windowPassed => (Icon(Icons.help_outline_rounded, color: p.slate, size: 22), windowPassedLabel(dose.entry)),
     };
     final detail = record != null
         ? [l.babyDate(record.dateGiven), if (record.facilityName != null) record.facilityName!].join(' · ')
@@ -458,9 +458,11 @@ class _DoneStrip extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                Text(
-                  expanded ? context.tr('Hide details') : context.tr('See doses and dates'),
-                  style: context.dawaCaption.copyWith(color: p.leaf, fontWeight: FontWeight.w600),
+                Flexible(
+                  child: Text(
+                    expanded ? context.tr('Hide details') : context.tr('See doses and dates'),
+                    style: context.dawaCaption.copyWith(color: p.leaf, fontWeight: FontWeight.w600),
+                  ),
                 ),
                 AnimatedRotation(
                   turns: expanded ? .5 : 0,
@@ -469,9 +471,12 @@ class _DoneStrip extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (groups.isNotEmpty && groups.first.doses.any((d) => d.record != null))
-                  Text(
-                    '${context.tr('Last')} ${l.babyDate(groups.first.doses.map((d) => d.record?.dateGiven).whereType<DateTime>().fold<DateTime>(DateTime(1900), (a, b) => b.isAfter(a) ? b : a))}',
-                    style: context.dawaCaption.copyWith(color: p.inkSoft),
+                  Flexible(
+                    child: Text(
+                      '${context.tr('Last')} ${l.babyDate(groups.first.doses.map((d) => d.record?.dateGiven).whereType<DateTime>().fold<DateTime>(DateTime(1900), (a, b) => b.isAfter(a) ? b : a))}',
+                      textAlign: TextAlign.end,
+                      style: context.dawaCaption.copyWith(color: p.inkSoft),
+                    ),
                   ),
               ],
             ),

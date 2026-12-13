@@ -277,6 +277,8 @@ class _Doses extends StatelessWidget {
                             '${context.tr('Given')} ${_d(dose.record!.dateGiven)}',
                             if (dose.record!.facilityName?.trim().isNotEmpty == true) dose.record!.facilityName!,
                           ].join(' · ')
+                        : dose.status == VaccineDoseStatus.windowPassed
+                        ? context.tr(windowPassedLabel(dose.entry))
                         : '${context.tr(switch (dose.status) {
                             VaccineDoseStatus.overdue => 'Late, was due',
                             VaccineDoseStatus.dueToday => 'Due now, from',

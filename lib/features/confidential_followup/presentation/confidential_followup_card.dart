@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '/design_system/dawa_components.dart';
 import '/design_system/dawa_design_tokens.dart';
+import '/design_system/dawa_interactions.dart';
 import '/features/confidential_followup/data/confidential_followup_repository.dart';
 import '/features/confidential_followup/domain/confidential_followup.dart';
 import '/localization/dawa_localized_material.dart';
@@ -113,7 +114,7 @@ class _DawaConfidentialFollowupCardState
                   // The list grows and shrinks rather than jumping.
                   AnimatedSize(
                     duration:
-                        dawaMotion(context, const Duration(milliseconds: 220)),
+                        DawaMotion.resolve(context, DawaMotion.standard),
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.topCenter,
                     child: !_showTips

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '/design_system/dawa_components.dart';
 import '/design_system/dawa_design_tokens.dart';
+import '/design_system/dawa_interactions.dart';
 import '/design_system/dawa_page_scaffold.dart';
 import '/features/confidential_followup/data/confidential_followup_repository.dart';
 import '/localization/dawa_localized_material.dart';
@@ -199,7 +200,7 @@ class _PrivateHealthDetailsPageState extends State<PrivateHealthDetailsPage> {
           ),
           // A quiet, private confirmation: no celebration, no status named.
           AnimatedSwitcher(
-            duration: dawaMotion(context, const Duration(milliseconds: 240)),
+            duration: DawaMotion.resolve(context, DawaMotion.standard),
             child: _saved != null && _choice == _saved && !_saving
                 ? Padding(
                     key: const ValueKey('private-health-saved'),
