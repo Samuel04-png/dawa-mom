@@ -542,3 +542,8 @@ extension DawaTextStyles on BuildContext {
         fontWeight: FontWeight.w400,
       );
 }
+
+/// [normal] unless the phone asks for reduced motion, then no animation.
+/// Use for every UI transition so "Remove animations" is always honoured.
+Duration dawaMotion(BuildContext context, Duration normal) =>
+    MediaQuery.maybeDisableAnimationsOf(context) == true ? Duration.zero : normal;

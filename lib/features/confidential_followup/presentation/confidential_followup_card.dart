@@ -96,8 +96,9 @@ class _DawaConfidentialFollowupCardState
                           'Your clinic will tell you the date of your next visit.'),
                       style: context.dawaBody,
                     ),
-                  Align(
-                    alignment: Alignment.centerLeft,
+                  const SizedBox(height: DawaSpacing.xxs),
+                  Semantics(
+                    expanded: _showTips,
                     child: DawaTextButton(
                       key: const ValueKey('confidential-followup-tips'),
                       label: _showTips ? 'Hide tips' : 'Helpful reminders',
@@ -109,26 +110,41 @@ class _DawaConfidentialFollowupCardState
                           setState(() => _showTips = !_showTips),
                     ),
                   ),
-                  if (_showTips)
-                    for (final tip in followupGuidance)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: DawaSpacing.xxs),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 7),
-                              child: Icon(Icons.circle,
-                                  size: 6, color: DawaColors.primary),
-                            ),
-                            const SizedBox(width: DawaSpacing.xs),
-                            Expanded(
-                              child: Text(context.tr(tip),
-                                  style: context.dawaBody),
-                            ),
-                          ],
-                        ),
-                      ),
+                  // The list grows and shrinks rather than jumping.
+                  AnimatedSize(
+                    duration:
+                        dawaMotion(context, const Duration(milliseconds: 220)),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: !_showTips
+                        ? const SizedBox(width: double.infinity)
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final tip in followupGuidance)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                      bottom: DawaSpacing.xxs),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 9),
+                                        child: Icon(Icons.circle,
+                                            size: 6, color: DawaColors.primary),
+                                      ),
+                                      const SizedBox(width: DawaSpacing.xs),
+                                      Expanded(
+                                        child: Text(context.tr(tip),
+                                            style: context.dawaBody),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -165,7 +181,7 @@ class _VisitRow extends StatelessWidget {
                         context.dawaBody.copyWith(fontWeight: FontWeight.w600)),
                 Text(
                   overdue
-                      ? 'Was due ${DateFormat('d MMM').format(date)}. Please visit your clinic.'
+                      ? '${context.tr('Was due')} ${DateFormat('d MMM').format(date)}. ${context.tr('Please visit your clinic.')}'
                       : DateFormat('EEE d MMM').format(date),
                   style: context.dawaCaption,
                 ),

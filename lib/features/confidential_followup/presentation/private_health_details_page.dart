@@ -195,7 +195,29 @@ class _PrivateHealthDetailsPageState extends State<PrivateHealthDetailsPage> {
             key: const ValueKey('private-health-save'),
             onPressed:
                 _choice == null || _choice == _saved || _saving ? null : _save,
-            child: const Text('Save'),
+            child: Text(_saving ? 'Saving…' : 'Save'),
+          ),
+          // A quiet, private confirmation: no celebration, no status named.
+          AnimatedSwitcher(
+            duration: dawaMotion(context, const Duration(milliseconds: 240)),
+            child: _saved != null && _choice == _saved && !_saving
+                ? Padding(
+                    key: const ValueKey('private-health-saved'),
+                    padding: const EdgeInsets.only(top: DawaSpacing.xs),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.lock_outline_rounded,
+                            size: 16, color: DawaColors.greenDark),
+                        const SizedBox(width: 6),
+                        Text('Saved privately',
+                            style: context.dawaCaption.copyWith(
+                                color: DawaColors.greenDark,
+                                fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  )
+                : const SizedBox(key: ValueKey('private-health-unsaved')),
           ),
           if (_saved != null)
             TextButton(

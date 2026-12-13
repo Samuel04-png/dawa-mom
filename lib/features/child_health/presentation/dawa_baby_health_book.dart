@@ -176,7 +176,8 @@ class _Cover extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               QrImageView(data: ChildHealthId.qrPayload(id!), size: 88, padding: EdgeInsets.zero),
               const SizedBox(height: 4),
-              Text(id, style: context.dawaCaption.copyWith(fontWeight: FontWeight.w700, color: p.ink, fontSize: 11)),
+              // The tile stays white in dark mode (so the QR scans), so its ink must too.
+              Text(id, style: context.dawaCaption.copyWith(fontWeight: FontWeight.w700, color: BabyPalette.light.ink, fontSize: 11)),
             ]),
           ),
         ],
