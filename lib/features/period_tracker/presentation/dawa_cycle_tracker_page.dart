@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import '/features/feedback/dawa_feedback.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -49,8 +50,8 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
   ChildHealthRepository get _childHealth =>
       _childHealthRepository ??= ChildHealthRepository();
   late Future<_CyclePageData> _data;
-  DateTime _focusedDay = DateTime.now();
-  DateTime _selectedDay = DateTime.now();
+  DateTime _focusedDay = clock.now();
+  DateTime _selectedDay = clock.now();
 
   /// The mode chosen by the user; null follows the life stage default.
   _TrackMode? _selectedMode;
@@ -121,7 +122,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
       profile: results[2] as HealthProfileSnapshot,
       children: await childrenFuture,
       summary: PeriodCycleSummary.derive(
-        now: DateTime.now(),
+        now: clock.now(),
         settings: settings,
         history: history,
       ),
@@ -141,7 +142,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
 
   _TrackMode _defaultMode(_CyclePageData data) {
     if (data.offline) return _TrackMode.baby;
-    final today = DateTime.now();
+    final today = clock.now();
     if (data.profile.isPostnatal &&
         (data.children?.activeChildren(today).isNotEmpty ?? true)) {
       return _TrackMode.baby;
@@ -249,7 +250,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
       await _setup(data);
       return;
     }
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(clock.now());
     final selectedStart = _dateOnly(startDate ?? _selectedDay);
     if (selectedStart.isAfter(today)) {
       _showPeriodError('Choose today or an earlier date to log a period.');
@@ -321,8 +322,8 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
     final selected = await showDatePicker(
       context: context,
       initialDate: originalDate,
-      firstDate: DateTime(DateTime.now().year - 2),
-      lastDate: _dateOnly(DateTime.now()),
+      firstDate: DateTime(clock.now().year - 2),
+      lastDate: _dateOnly(clock.now()),
       helpText: context.tr('Choose the first day of your period'),
       cancelText: context.tr('Cancel'),
       confirmText: context.tr('Save'),
@@ -386,7 +387,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
     final latest = [...data.history]
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
     final current = latest.first;
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(clock.now());
     final selectedEnd = _dateOnly(_selectedDay);
     if (selectedEnd.isAfter(today)) {
       _showPeriodError('Choose today or an earlier date to end a period.');
@@ -735,8 +736,8 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
             child: Column(
               children: [
                 TableCalendar<void>(
-                  firstDay: DateTime(DateTime.now().year - 2),
-                  lastDay: DateTime(DateTime.now().year + 2),
+                  firstDay: DateTime(clock.now().year - 2),
+                  lastDay: DateTime(clock.now().year + 2),
                   focusedDay: _focusedDay,
                   selectedDayPredicate: (day) => isSameDay(day, _selectedDay),
                   onDaySelected: (selected, focused) {
@@ -913,7 +914,7 @@ class _DawaCycleTrackerPageState extends State<DawaCycleTrackerPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'How are you feeling ${isSameDay(_selectedDay, DateTime.now()) ? 'today' : DateFormat('d MMM').format(_selectedDay)}?',
+                  'How are you feeling ${isSameDay(_selectedDay, clock.now()) ? 'today' : DateFormat('d MMM').format(_selectedDay)}?',
                   style: context.dawaSectionTitle,
                 ),
                 const SizedBox(height: 9),
@@ -1232,7 +1233,7 @@ class _CycleWeekStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(clock.now());
     return Row(
       children: List<Widget>.generate(7, (index) {
         final date = _dateOnly(selectedDay.add(Duration(days: index - 3)));
@@ -1857,7 +1858,7 @@ class _CyclePageData {
         profile = const HealthProfileSnapshot(
             profile: {}, mother: {}, pregnancy: null, periodSettings: null),
         summary = PeriodCycleSummary.derive(
-            now: DateTime.now(), settings: null, history: const []),
+            now: clock.now(), settings: null, history: const []),
         offline = true;
 
   final bool offline;

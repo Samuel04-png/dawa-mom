@@ -44,9 +44,11 @@ const _mobileDestinations = <DawaMomShellDestination>[
 ];
 
 void main() {
-  test('Release 1 disables Care Plan before any Supabase client is resolved',
-      () async {
-    expect(DawaReleaseFeatures.carePlanEnabled, isFalse);
+  test('Care Plan is on by default since 12 Dec 2026', () {
+    expect(DawaReleaseFeatures.carePlanEnabled, isTrue);
+  });
+
+  test('a build with Care Plan off makes no request at all', () async {
 
     var requestCount = 0;
     final httpClient = MockClient((_) async {
@@ -289,6 +291,73 @@ void main() {
     expect(find.text('Screening follow-up'), findsOneWidget);
     expect(find.text('Due now'), findsOneWidget);
     expect(find.text('No visits yet'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('care step dates drop the time when none was set', () {
+    expect(careItemWhenLabel(DateTime(2027, 1, 5)), 'Tue, 5 Jan');
+    expect(careItemWhenLabel(DateTime(2027, 1, 5, 9, 30)), 'Tue, 5 Jan • 9:30 AM');
+    expect(careItemSourceLabel('clinician'), 'Added by your clinic');
+    expect(careItemSourceLabel('appointment'), 'From your booked visit');
+    expect(careItemSourceLabel('system'), isNull);
+  });
+
+  testWidgets('Care shows the whole plan: next step, then the rest',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    DawaCareItem item(String id, String title, int days,
+            {DawaCareItemPriority priority = DawaCareItemPriority.routine,
+            DawaCareItemStatus status = DawaCareItemStatus.scheduled}) =>
+        DawaCareItem(
+          id: id,
+          motherId: 'mother-1',
+          patientId: 'patient-1',
+          type: 'anc_visit',
+          title: title,
+          status: status,
+          priority: priority,
+          dueAt: DateTime(now.year, now.month, now.day + days),
+          source: 'clinician',
+          createdAt: now,
+          updatedAt: now,
+        );
+
+    await _pumpCare(
+      tester,
+      DawaCarePage(
+        initialAppointments: const [],
+        initialClinics: const [],
+        initialCareItems: [
+          item('c1', 'Blood pressure check', 1,
+              priority: DawaCareItemPriority.high,
+              status: DawaCareItemStatus.due),
+          item('c2', 'Second ANC visit', 10),
+          item('c3', 'Ultrasound scan', 20),
+          item('c4', 'Iron tablets review', 30),
+          item('c5', 'Birth plan talk', 40),
+          item('c6', 'Done already', 2,
+              status: DawaCareItemStatus.completed),
+        ],
+      ),
+    );
+
+    expect(find.text('RECOMMENDED NEXT STEP'), findsOneWidget);
+    expect(find.text('Blood pressure check'), findsOneWidget);
+    expect(find.text('Added by your clinic'), findsOneWidget);
+    expect(find.text('Also on your care plan'), findsOneWidget);
+    expect(find.text('Second ANC visit'), findsOneWidget);
+    expect(find.text('Iron tablets review'), findsOneWidget);
+    expect(find.text('Birth plan talk'), findsNothing);
+    expect(find.text('Done already'), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('care-plan-show-all')));
+    await tester.tap(find.text('Show 1 more'));
+    await tester.pumpAndSettle();
+    expect(find.text('Birth plan talk'), findsOneWidget);
+    expect(find.text('Show less'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

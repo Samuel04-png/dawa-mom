@@ -496,6 +496,14 @@ class _DawaCarePageState extends State<DawaCarePage> {
                                 '/appointmentDetails?appointmentId=${nextCare.appointmentId}',
                               ),
                     ),
+                    if (careSnapshot.data!.actionable.length > 1) ...[
+                      const SizedBox(height: DawaSpacing.sm),
+                      _CarePlanLaterSteps(
+                        items: careSnapshot.data!.actionable
+                            .skip(1)
+                            .toList(growable: false),
+                      ),
+                    ],
                     const SizedBox(height: DawaSpacing.lg),
                   ],
                   if (upcoming.isEmpty)
@@ -988,7 +996,14 @@ class _CarePlanNextStepCard extends StatelessWidget {
             const SizedBox(height: DawaSpacing.sm),
             _VisitFact(
               icon: Icons.event_outlined,
-              label: DateFormat('EEE, d MMM • h:mm a').format(when),
+              label: careItemWhenLabel(when),
+            ),
+          ],
+          if (careItemSourceLabel(item.source) != null) ...[
+            const SizedBox(height: DawaSpacing.xxs),
+            _VisitFact(
+              icon: Icons.verified_outlined,
+              label: careItemSourceLabel(item.source)!,
             ),
           ],
           if (isCached) ...[
@@ -2245,6 +2260,126 @@ Color _statusColor(String value) => switch (value) {
       'rescheduled' => DawaColors.purple,
       _ => DawaColors.primary,
     };
+
+/// "Tue, 5 Jan" when the step has no time of day, else with the time.
+@visibleForTesting
+String careItemWhenLabel(DateTime when) =>
+    when.hour == 0 && when.minute == 0
+        ? DateFormat('EEE, d MMM').format(when)
+        : DateFormat('EEE, d MMM • h:mm a').format(when);
+
+/// Who put the step on her plan, in words she can trust.
+@visibleForTesting
+String? careItemSourceLabel(String source) => switch (source) {
+      'clinician' || 'encounter' || 'screening' => 'Added by your clinic',
+      'appointment' => 'From your booked visit',
+      'pregnancy' => 'Part of your pregnancy care',
+      _ => null,
+    };
+
+/// The rest of her plan after the next step: short rows, soonest first.
+class _CarePlanLaterSteps extends StatefulWidget {
+  const _CarePlanLaterSteps({required this.items});
+
+  final List<DawaCareItem> items;
+
+  @override
+  State<_CarePlanLaterSteps> createState() => _CarePlanLaterStepsState();
+}
+
+class _CarePlanLaterStepsState extends State<_CarePlanLaterSteps> {
+  static const _collapsedCount = 3;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _expanded
+        ? widget.items
+        : widget.items.take(_collapsedCount).toList(growable: false);
+    final hidden = widget.items.length - items.length;
+    return DawaCard(
+      key: const ValueKey('care-plan-later-steps'),
+      padding: const EdgeInsets.all(DawaSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Also on your care plan',
+              style: context.dawaCaption.copyWith(
+                color: DawaColors.greenDark,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          for (final item in items) ...[
+            const SizedBox(height: DawaSpacing.xs),
+            _CarePlanStepRow(item: item),
+          ],
+          if (hidden > 0 || _expanded && widget.items.length > _collapsedCount)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: DawaTextButton(
+                key: const ValueKey('care-plan-show-all'),
+                label: _expanded ? 'Show less' : 'Show $hidden more',
+                icon: _expanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                compact: true,
+                onPressed: () => setState(() => _expanded = !_expanded),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CarePlanStepRow extends StatelessWidget {
+  const _CarePlanStepRow({required this.item});
+
+  final DawaCareItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = item.status.name;
+    final when = item.relevantAt;
+    final detail = [
+      _careItemStatusLabel(status),
+      if (when != null) careItemWhenLabel(when),
+    ].join(' · ');
+    return Semantics(
+      container: true,
+      label: '${item.title}. $detail',
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            DawaIconBadge(
+              icon: _careItemIcon(item.type),
+              color: _statusColor(status),
+              size: 34,
+            ),
+            const SizedBox(width: DawaSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.dawaBody
+                          .copyWith(fontWeight: FontWeight.w600)),
+                  Text(detail, style: context.dawaCaption),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 String _careItemStatusLabel(String value) => switch (value) {
       'recommended' => 'Recommended',

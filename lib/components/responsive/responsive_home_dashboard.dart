@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import '/features/child_health/domain/child_next_steps.dart';
 import 'dart:async';
 
@@ -208,7 +209,7 @@ class _DawaMomResponsiveDashboardState
   Future<ClinicVisit?> _loadOptionalClinicVisit() async {
     try {
       return await (widget.clinicVisitRepository ?? ClinicVisitRepository())
-          .next(DateTime.now());
+          .next(clock.now());
     } catch (_) {
       return null;
     }
@@ -229,7 +230,7 @@ class _DawaMomResponsiveDashboardState
   /// failure must not turn the entire dashboard into a partial-data error.
   /// We simply withhold the prompt until the real entry can be read.
   Future<_TodayCheckInLoad> _loadTodayCheckIn() async {
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
     try {
       return _TodayCheckInLoad(
@@ -315,7 +316,7 @@ class _DawaMomResponsiveDashboardState
   }
 
   Future<void> _openCheckIn() async {
-    final today = DateTime.now();
+    final today = clock.now();
     final dateOnly = DateTime(today.year, today.month, today.day);
     final existing = await _periodTracker.loadDailyData(dateOnly);
     if (!mounted) return;
@@ -415,7 +416,7 @@ class _DawaMomResponsiveDashboardState
   Widget _buildDashboard(BuildContext context, _DashboardData data) {
     final profile = data.healthProfile;
     final cycle = PeriodCycleSummary.derive(
-      now: DateTime.now(),
+      now: clock.now(),
       settings: profile.periodSettings,
       history: data.periodHistory,
     );
@@ -486,7 +487,7 @@ class _DawaMomResponsiveDashboardState
         ],
         const SizedBox(height: DawaSpacing.md),
         if (data.clinicVisit != null) ...[
-          DawaNextClinicVisitCard(visit: data.clinicVisit!, today: DateTime.now()),
+          DawaNextClinicVisitCard(visit: data.clinicVisit!, today: clock.now()),
           const SizedBox(height: DawaSpacing.md),
         ],
         if (featured.showsAppointmentSupport) ...[
@@ -1625,7 +1626,7 @@ class _DashboardData {
   /// with nothing due, the youngest does. Care and Notifications use the
   /// same order (see childNextSteps).
   DawaHomeBabySummary? get babySummary {
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
     final steps = childNextSteps(children, today);
     if (steps.isEmpty) return null;
@@ -1723,7 +1724,7 @@ _HomePriority? _homePriority({
   required VoidCallback onOpenProfile,
   required VoidCallback onOpenCheckIn,
 }) {
-  final now = DateTime.now();
+  final now = clock.now();
   if (careItem != null) {
     final urgent = careItem.priority == DawaCareItemPriority.urgent;
     final overdue = careItem.status == DawaCareItemStatus.overdue;

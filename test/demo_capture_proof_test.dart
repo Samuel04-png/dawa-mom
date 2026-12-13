@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:dawa_mom/backend/period_tracker_service.dart';
 import 'package:dawa_mom/components/responsive/dawa_mom_responsive_shell.dart';
 import 'package:dawa_mom/components/responsive/responsive_home_dashboard.dart';
@@ -46,11 +47,18 @@ const _destinations = <DawaMomShellDestination>[
   ),
 ];
 
+/// Screens and fixtures read [clock]; pinning it keeps the demo screenshots
+/// identical from day to day.
+final _captureClock = Clock.fixed(DateTime(2026, 11, 20, 9));
+
+void _captureTest(String name, Future<void> Function(WidgetTester) body) =>
+    testWidgets(name, (tester) => withClock(_captureClock, () => body(tester)));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('captures week 22 pregnancy home at iPhone 16 viewport',
+  _captureTest('captures week 22 pregnancy home at iPhone 16 viewport',
       (tester) async {
     _configureMobileViewport(tester);
     await tester.pumpWidget(
@@ -88,7 +96,7 @@ void main() {
     );
   });
 
-  testWidgets('captures cycle overview at iPhone 16 viewport', (tester) async {
+  _captureTest('captures cycle overview at iPhone 16 viewport', (tester) async {
     _configureMobileViewport(tester);
     await tester.pumpWidget(
       MaterialApp(
@@ -155,7 +163,7 @@ class _PreviewProfile extends HealthProfileRepository {
 
   @override
   Future<HealthProfileSnapshot> load() async {
-    final now = DateTime.now();
+    final now = clock.now();
     final dueDate = now.add(const Duration(days: 120));
     return HealthProfileSnapshot(
       profile: const {
@@ -184,11 +192,11 @@ class _PreviewPeriods extends PeriodTrackerService {
 
   @override
   Future<Map<String, dynamic>?> loadUserSettings() async =>
-      _periodSettings(DateTime.now());
+      _periodSettings(clock.now());
 
   @override
   Future<List<PeriodRecord>> loadPeriodHistory() async {
-    final today = DateTime.now();
+    final today = clock.now();
     final latestStart = _dateOnly(
       today.subtract(Duration(days: active ? 2 : 14)),
     );

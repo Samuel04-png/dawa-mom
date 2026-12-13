@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import '/features/child_health/domain/child_next_steps.dart';
 import '/features/appointments/domain/appointment.dart';
 import '/features/care_plan/domain/dawa_care_item.dart';
@@ -266,7 +267,7 @@ String _ordinal(int value) => switch (value) {
     };
 
 int _calendarDaysAway(DateTime date) {
-  final now = DateTime.now();
+  final now = clock.now();
   final today = DateTime(now.year, now.month, now.day);
   final appointmentDay = DateTime(date.year, date.month, date.day);
   return appointmentDay.difference(today).inDays;
