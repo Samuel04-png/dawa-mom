@@ -2268,10 +2268,9 @@ Color _statusColor(String value) => switch (value) {
 
 /// "Tue, 5 Jan" when the step has no time of day, else with the time.
 @visibleForTesting
-String careItemWhenLabel(DateTime when) =>
-    when.hour == 0 && when.minute == 0
-        ? DateFormat('EEE, d MMM').format(when)
-        : DateFormat('EEE, d MMM • h:mm a').format(when);
+String careItemWhenLabel(DateTime when) => when.hour == 0 && when.minute == 0
+    ? DateFormat('EEE, d MMM').format(when)
+    : DateFormat('EEE, d MMM • h:mm a').format(when);
 
 /// Who put the step on her plan, in words she can trust.
 @visibleForTesting
@@ -2318,21 +2317,35 @@ class _CarePlanLaterStepsState extends State<_CarePlanLaterSteps> {
               ),
             ),
           ),
-          for (final item in items) ...[
-            const SizedBox(height: DawaSpacing.xs),
-            _CarePlanStepRow(item: item),
-          ],
+          // Extra steps grow in rather than the card jumping.
+          AnimatedSize(
+            duration: DawaMotion.resolve(context, DawaMotion.standard),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final item in items) ...[
+                  const SizedBox(height: DawaSpacing.xs),
+                  _CarePlanStepRow(item: item),
+                ],
+              ],
+            ),
+          ),
           if (hidden > 0 || _expanded && widget.items.length > _collapsedCount)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: DawaTextButton(
-                key: const ValueKey('care-plan-show-all'),
-                label: _expanded ? 'Show less' : 'Show $hidden more',
-                icon: _expanded
-                    ? Icons.expand_less_rounded
-                    : Icons.expand_more_rounded,
-                compact: true,
-                onPressed: () => setState(() => _expanded = !_expanded),
+            Semantics(
+              expanded: _expanded,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: DawaTextButton(
+                  key: const ValueKey('care-plan-show-all'),
+                  label: _expanded ? 'Show less' : 'Show $hidden more',
+                  icon: _expanded
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  compact: true,
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                ),
               ),
             ),
         ],
