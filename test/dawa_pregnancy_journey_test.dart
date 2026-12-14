@@ -41,11 +41,11 @@ void main() {
   test('development mapping avoids fetal art before week four', () {
     expect(DawaPregnancyDevelopment.forWeek(1).assetPath, isNull);
     expect(DawaPregnancyDevelopment.forWeek(4).assetPath,
-        contains('10_02_52 AM-1.png'));
+        contains('stage_01_week_04.png'));
     expect(DawaPregnancyDevelopment.forWeek(24).assetPath,
-        contains('10_03_02 AM-7.png'));
+        contains('stage_07_week_24.png'));
     expect(DawaPregnancyDevelopment.forWeek(42).assetPath,
-        contains('10_03_06 AM-10.png'));
+        contains('stage_10_week_40.png'));
   });
 
   test('an explicit due date keeps the gestational stage and countdown aligned',

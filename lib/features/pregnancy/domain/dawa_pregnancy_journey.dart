@@ -111,7 +111,7 @@ class DawaPregnancyDevelopment {
           'Early development is underway. This visual is an illustration of a typical stage.',
       maternalNote:
           'Tiredness or nausea can happen at this stage, but every pregnancy is different.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_02_52 AM-1.png',
+      assetPath: '${_root}stage_01_week_04.png',
     ),
     DawaPregnancyDevelopment(
       week: 6,
@@ -120,7 +120,7 @@ class DawaPregnancyDevelopment {
           'Early structures are developing. This is a typical stage illustration, not a scan.',
       maternalNote:
           'Rest, fluids, and regular meals can support wellbeing when possible.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_02_54 AM-2.png',
+      assetPath: '${_root}stage_02_week_06.png',
     ),
     DawaPregnancyDevelopment(
       week: 8,
@@ -129,7 +129,7 @@ class DawaPregnancyDevelopment {
           'Early limbs and body structures continue to develop in a typical pregnancy.',
       maternalNote:
           'Some mothers notice changing energy or nausea. Speak to a health worker about worrying symptoms.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_02_55 AM-3.png',
+      assetPath: '${_root}stage_03_week_08.png',
     ),
     DawaPregnancyDevelopment(
       week: 12,
@@ -138,7 +138,7 @@ class DawaPregnancyDevelopment {
           'Your baby continues to grow and develop. This visual represents a typical stage.',
       maternalNote:
           'Antenatal care can help you plan the next steps for your pregnancy.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_02_57 AM-4.png',
+      assetPath: '${_root}stage_04_week_12.png',
     ),
     DawaPregnancyDevelopment(
       week: 16,
@@ -147,7 +147,7 @@ class DawaPregnancyDevelopment {
           'Growth continues through the second trimester. This is illustrative, not a measurement.',
       maternalNote:
           'Some mothers notice changes in energy, appetite, or sleep around this time.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_02_58 AM-5.png',
+      assetPath: '${_root}stage_05_week_16.png',
     ),
     DawaPregnancyDevelopment(
       week: 20,
@@ -156,7 +156,7 @@ class DawaPregnancyDevelopment {
           'Your baby is continuing to grow and develop in a typical mid-pregnancy stage.',
       maternalNote:
           'Keep your antenatal visits and ask your health worker about changes that worry you.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_03_00 AM-6.png',
+      assetPath: '${_root}stage_06_week_20.png',
     ),
     DawaPregnancyDevelopment(
       week: 24,
@@ -165,7 +165,7 @@ class DawaPregnancyDevelopment {
           'Important systems continue to mature. This image is a representative stage visual.',
       maternalNote:
           'Some mothers notice changes in sleep or movement. Everyone’s experience can be different.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_03_02 AM-7.png',
+      assetPath: '${_root}stage_07_week_24.png',
     ),
     DawaPregnancyDevelopment(
       week: 28,
@@ -173,7 +173,7 @@ class DawaPregnancyDevelopment {
       summary: 'Your baby continues to gain and develop for the weeks ahead.',
       maternalNote:
           'Birth preparation and regular care can help you feel ready for the next stage.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_03_03 AM-8.png',
+      assetPath: '${_root}stage_08_week_28.png',
     ),
     DawaPregnancyDevelopment(
       week: 32,
@@ -181,7 +181,7 @@ class DawaPregnancyDevelopment {
       summary: 'Your baby is continuing typical later-pregnancy development.',
       maternalNote:
           'Rest when you can and speak to a health worker about new or concerning symptoms.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_03_04 AM-9.png',
+      assetPath: '${_root}stage_09_week_32.png',
     ),
     DawaPregnancyDevelopment(
       week: 40,
@@ -190,7 +190,7 @@ class DawaPregnancyDevelopment {
           'Your estimated due date is a guide. Babies arrive on their own timelines.',
       maternalNote:
           'Stay in touch with your health worker about your care plan and any concerns.',
-      assetPath: '${_root}ChatGPT Image Oct 12, 2026, 10_03_06 AM-10.png',
+      assetPath: '${_root}stage_10_week_40.png',
     ),
   ];
 }
