@@ -10,11 +10,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('theme follows the device setting, not a saved preference', () async {
+  test('theme defaults to light, not the device setting', () async {
     SharedPreferences.setMockInitialValues({'__theme_mode__': true});
     await FlutterFlowTheme.initialize();
 
-    expect(FlutterFlowTheme.themeMode, ThemeMode.system);
+    expect(FlutterFlowTheme.themeMode, ThemeMode.light);
   });
 
   testWidgets('FlutterFlow colors stay light under a light platform theme',
@@ -134,7 +134,10 @@ void main() {
     }
 
     final mainSource = File('lib/main.dart').readAsStringSync();
-    expect(mainSource, contains('themeMode: ThemeMode.system'));
+    expect(mainSource, contains('themeMode: ThemeMode.light'));
+    expect(mainSource, isNot(contains('darkTheme:')));
+    expect(mainSource, isNot(contains('platformBrightness')));
+    expect(mainSource, contains('DawaColors.brightness = Brightness.light'));
   });
 
   test('registered transparent assets exist and retain alpha channels', () {

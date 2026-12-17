@@ -140,9 +140,8 @@ class DawaPalette {
 
 /// Visual tokens derived from the supplied DawaMom 9:16 screen references.
 ///
-/// Values follow the device's light/dark setting. [DawaColors.brightness] is
-/// kept in sync with the platform by the app root, which rebuilds the widget
-/// tree whenever the system appearance changes.
+/// DawaMom uses its light palette throughout the app. [DawaColors.brightness]
+/// is pinned to light by the app root; it does not follow device appearance.
 abstract final class DawaColors {
   static Brightness brightness = Brightness.light;
   static bool get isDark => brightness == Brightness.dark;

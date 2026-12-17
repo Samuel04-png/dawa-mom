@@ -505,8 +505,8 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                       future: _children,
                       builder: (context, childSnap) {
                         final now = DateTime.now();
-                        final kids = childSnap.data
-                                ?.activeChildren(DateTime(now.year, now.month, now.day)) ??
+                        final kids = childSnap.data?.activeChildren(
+                                DateTime(now.year, now.month, now.day)) ??
                             const <ChildProfile>[];
                         // A mother in baby mode sees her children here, not
                         // "Pregnancy: Not recorded".
@@ -516,9 +516,12 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                             icon: Icons.child_care_rounded,
                             color: DawaColors.orange,
                             label: 'Baby mode',
-                            value: kids.length == 1 ? '1 child' : '${kids.length} children',
+                            value: kids.length == 1
+                                ? '1 child'
+                                : '${kids.length} children',
                             helper: kids.map((c) => c.name).join(', '),
-                            onTap: () => context.go(PeriodTrackerWidget.routePath),
+                            onTap: () =>
+                                context.go(PeriodTrackerWidget.routePath),
                           );
                         }
                         return DawaMetricTile(
@@ -671,6 +674,11 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                             title: 'Privacy',
                             onTap: _changePassword,
                           ),
+                          _DawaSettingsRow(
+                            icon: Icons.description_outlined,
+                            title: 'Terms and conditions',
+                            onTap: () => context.push('/terms'),
+                          ),
                           // Optional and never prompted: only a neutral row,
                           // and only while the follow-up feature is on.
                           FutureBuilder<bool>(
@@ -682,8 +690,7 @@ class _DawaMomSettingsPageState extends State<DawaMomSettingsPage> {
                                         title: 'Private health details',
                                         trailing: 'Optional',
                                         onTap: () => context.push(
-                                            PrivateHealthDetailsPage
-                                                .routePath),
+                                            PrivateHealthDetailsPage.routePath),
                                       )
                                     : const SizedBox.shrink(),
                           ),

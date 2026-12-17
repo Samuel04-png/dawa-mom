@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 abstract class FlutterFlowTheme {
   static Future<void> initialize() async {}
 
-  static ThemeMode get themeMode => ThemeMode.system;
+  static ThemeMode get themeMode => ThemeMode.light;
 
   static void saveThemeMode(ThemeMode mode) {}
 
