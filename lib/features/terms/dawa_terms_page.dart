@@ -169,6 +169,11 @@ class _DawaTermsPageState extends State<DawaTermsPage> {
                 style: context.dawaCaption,
               ),
               const SizedBox(height: DawaSpacing.xs),
+              Text(
+                'The legal terms below are in English.',
+                style: context.dawaCaption,
+              ),
+              const SizedBox(height: DawaSpacing.xs),
               material.Text(DawaTerms.introduction, style: context.dawaBody),
               for (final section in DawaTerms.sections) ...[
                 const SizedBox(height: DawaSpacing.lg),
@@ -221,11 +226,11 @@ class _DawaTermsPageState extends State<DawaTermsPage> {
           activeColor: DawaColors.primary,
           isThreeLine: true,
           // material.Text: consent wording is shown exactly as written.
-          title: material.Text(
+          title: Text(
             DawaTerms.modelTrainingOptInTitle,
             style: context.dawaBody.copyWith(fontWeight: FontWeight.w600),
           ),
-          subtitle: material.Text(
+          subtitle: Text(
             DawaTerms.modelTrainingOptInDescription,
             style: context.dawaCaption,
           ),

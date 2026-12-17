@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'dawa_draft_translations.dart';
+
 abstract final class DawaLanguages {
   static const english = 'English';
   static const nyanja = 'Nyanja';
   static const bemba = 'Bemba';
   static const tonga = 'Tonga';
   static const lozi = 'Lozi';
+  static const shona = 'Shona';
+  static const ndebele = 'Ndebele';
 
   static const names = <String>[
     english,
@@ -16,6 +20,8 @@ abstract final class DawaLanguages {
     bemba,
     tonga,
     lozi,
+    shona,
+    ndebele,
   ];
 
   static const locales = <Locale>[
@@ -24,6 +30,8 @@ abstract final class DawaLanguages {
     Locale('bem', 'ZM'),
     Locale('toi', 'ZM'),
     Locale('loz', 'ZM'),
+    Locale('sn', 'ZW'),
+    Locale('nr', 'ZW'),
   ];
 
   static Locale localeForName(String? name) => switch (name?.toLowerCase()) {
@@ -31,6 +39,8 @@ abstract final class DawaLanguages {
         'bemba' => locales[2],
         'tonga' => locales[3],
         'lozi' => locales[4],
+        'shona' || 'chishona' => locales[5],
+        'ndebele' || 'isindebele' || 'south ndebele' => locales[6],
         _ => locales[0],
       };
 
@@ -40,6 +50,8 @@ abstract final class DawaLanguages {
         'bem' => bemba,
         'toi' => tonga,
         'loz' => lozi,
+        'sn' => shona,
+        'nr' => ndebele,
         _ => english,
       };
 }
@@ -101,6 +113,23 @@ abstract final class DawaTranslations {
     var normalized = source
         .replaceAll('Dawa Mom', 'DawaMom')
         .replaceAll('DAWA MOM', 'DAWAMOM');
+    final draftTranslations = switch (locale.languageCode.toLowerCase()) {
+      'sn' => DawaDraftTranslations.shona,
+      'nr' => DawaDraftTranslations.ndebele,
+      _ => null,
+    };
+    if (draftTranslations != null) {
+      final exactDraft = draftTranslations[normalized];
+      if (exactDraft != null) return exactDraft;
+
+      for (final entry in _orderedMessages) {
+        final translatedPhrase = draftTranslations[entry.key];
+        if (translatedPhrase == null) continue;
+        normalized = _replacePhrase(normalized, entry.key, translatedPhrase);
+      }
+      return normalized;
+    }
+
     final languageIndex = switch (locale.languageCode.toLowerCase()) {
       'ny' => 0,
       'bem' => 1,
@@ -167,7 +196,8 @@ abstract final class DawaTranslations {
   static final _orderedMessages = _messages.entries.toList()
     ..sort((a, b) => b.key.length.compareTo(a.key.length));
 
-  // Each entry is English: [Nyanja, Bemba, Tonga, Lozi].
+  // Each entry is English: [Nyanja, Bemba, Tonga, Lozi]. Shona and South
+  // Ndebele use separate AI-assisted draft catalogs pending native review.
   // Clinical copy remains intentionally plain and should be reviewed by
   // qualified native-language reviewers before public health campaigns.
   static const _messages = <String, List<String>>{

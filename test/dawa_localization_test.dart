@@ -24,11 +24,11 @@ void main() {
     );
   });
 
-  test('all five language choices map to stable Zambian locales', () {
-    expect(dawa.DawaLanguages.names, hasLength(5));
+  test('all seven language choices map to stable locales', () {
+    expect(dawa.DawaLanguages.names, hasLength(7));
     expect(
       dawa.DawaLanguages.locales.map((locale) => locale.languageCode),
-      ['en', 'ny', 'bem', 'toi', 'loz'],
+      ['en', 'ny', 'bem', 'toi', 'loz', 'sn', 'nr'],
     );
     for (var index = 0; index < dawa.DawaLanguages.names.length; index++) {
       expect(
@@ -57,7 +57,7 @@ void main() {
   test('legacy unsupported language preferences safely normalize to English',
       () async {
     SharedPreferences.setMockInitialValues({
-      dawa.DawaLocaleController.preferenceKey: 'Shona',
+      dawa.DawaLocaleController.preferenceKey: 'French',
     });
     final preferences = await SharedPreferences.getInstance();
     final value = await DawaUserPreferencesRepository(
@@ -69,6 +69,31 @@ void main() {
       dawa.DawaLocaleController.instance.locale,
       const material.Locale('en', 'ZM'),
     );
+  });
+
+  test('Shona and Ndebele translate app copy and round-trip in preferences',
+      () async {
+    for (final language in [
+      dawa.DawaLanguages.shona,
+      dawa.DawaLanguages.ndebele,
+    ]) {
+      await dawa.DawaLocaleController.instance.setLanguage(language);
+      final preferences = await SharedPreferences.getInstance();
+      expect(
+        preferences.getString(dawa.DawaLocaleController.preferenceKey),
+        language,
+      );
+      expect(
+        dawa.DawaTranslations.translate(
+            'Home', dawa.DawaLocaleController.instance.locale),
+        isNot('Home'),
+      );
+      expect(
+        dawa.DawaTranslations.translate(
+            'Settings', dawa.DawaLocaleController.instance.locale),
+        isNot('Settings'),
+      );
+    }
   });
 
   test('catalog translates navigation, health, dates, and brand safely', () {

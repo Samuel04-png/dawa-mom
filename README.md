@@ -12,15 +12,15 @@ The active app runtime is Supabase-backed. Firebase project files, Firebase Grad
 
 ## Languages
 
-The app interface supports English, Nyanja, Bemba, Tonga, and Lozi. Rudo can
-also understand and respond in Shona and Ndebele, and selected learning and
-voice features include those languages; Shona and Ndebele are not currently
-whole-app interface languages. The selected app-interface
-language is previewed immediately, stored locally, synced to the signed-in
-profile when available, and applied to navigation, screen copy, forms,
-validation, accessibility labels, date/time controls, and Rudo. The bundled
-catalog works offline. Nuanced clinical and long-form educational translations
-still require qualified native-language review before public-health release.
+The app interface supports English, Nyanja, Bemba, Tonga, Lozi, Shona, and
+Ndebele. Shona and Ndebele UI strings are AI-assisted drafts and need
+native-speaker review; clinical wording should be reviewed before public-health
+use. Rudo and selected learning and voice features also support Shona and
+Ndebele. The selected app language is previewed immediately, stored locally,
+synced to the signed-in profile when available, and applied to navigation,
+screen copy, forms, validation, accessibility labels, and date/time controls.
+The bundled catalog works offline. Legal terms remain in English pending
+reviewed translations.
 
 ## Local Checks
 
