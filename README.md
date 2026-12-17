@@ -12,7 +12,10 @@ The active app runtime is Supabase-backed. Firebase project files, Firebase Grad
 
 ## Languages
 
-The app supports English, Nyanja, Bemba, Tonga, and Lozi. The selected
+The app interface supports English, Nyanja, Bemba, Tonga, and Lozi. Rudo can
+also understand and respond in Shona and Ndebele, and selected learning and
+voice features include those languages; Shona and Ndebele are not currently
+whole-app interface languages. The selected app-interface
 language is previewed immediately, stored locally, synced to the signed-in
 profile when available, and applied to navigation, screen copy, forms,
 validation, accessibility labels, date/time controls, and Rudo. The bundled
@@ -111,7 +114,7 @@ After applying migrations, run `supabase/POST_MIGRATION_VERIFY.sql` and the tran
 
 ## Terms and AI-training consent
 
-After the splash screen, each device must accept the current Terms and Conditions before it can open the app. The read-only terms page is also available from Settings. The terms are versioned in `lib/features/terms/dawa_terms.dart`; increment `DawaTerms.version` and update its effective date when the wording changes. The current text is marked as a draft and needs legal review before release.
+After the splash screen, each device must accept the current Terms and Conditions before it can open the app. The read-only terms page is also available from Settings. The reviewed copy is approved for release and currently appears in English. The terms are versioned in `lib/features/terms/dawa_terms.dart`; increment `DawaTerms.version` and update its effective date when the wording changes. Add reviewed translations before displaying legal wording in other languages.
 
 The optional AI-training choice is off by default, is not required to use DawaMom, and can be changed later in Settings > App preferences. The choice made on the terms screen is saved on the device before sign-in. Once signed in, the more recent device/account choice is synchronized to Supabase auth user metadata:
 

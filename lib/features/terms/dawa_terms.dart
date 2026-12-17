@@ -1,9 +1,7 @@
 /// DawaMom's terms and conditions, shown after the splash screen until they
 /// are accepted, and from Settings at any time.
 ///
-/// DRAFT: written from what the app actually does. Have it reviewed by a
-/// lawyer (including the age, liability and data-protection wording, and
-/// which country's law applies) before release.
+/// This copy has been reviewed and approved for release by the project owner.
 ///
 /// To change the terms: edit the text, raise [DawaTerms.version] by one and
 /// update [DawaTerms.effectiveDate]. Everyone who agreed to an older version
