@@ -109,6 +109,18 @@ The clinician selector uses the booking-safe `get_bookable_clinicians` RPC over 
 
 After applying migrations, run `supabase/POST_MIGRATION_VERIFY.sql` and the transactional owner/non-owner/anonymous checks in `supabase/APPOINTMENTS_RLS_VERIFY.sql`.
 
+## Terms and AI-training consent
+
+After the splash screen, each device must accept the current Terms and Conditions before it can open the app. The read-only terms page is also available from Settings. The terms are versioned in `lib/features/terms/dawa_terms.dart`; increment `DawaTerms.version` and update its effective date when the wording changes. The current text is marked as a draft and needs legal review before release.
+
+The optional AI-training choice is off by default, is not required to use DawaMom, and can be changed later in Settings > App preferences. The choice made on the terms screen is saved on the device before sign-in. Once signed in, the more recent device/account choice is synchronized to Supabase auth user metadata:
+
+- `model_training_opt_in`: current yes/no choice
+- `model_training_opt_in_at`: choice time in UTC
+- `model_training_consent_version`: version of the opt-in wording
+
+The device copy uses `dawa_model_training_opt_in`, `dawa_model_training_opt_in_at`, and `dawa_model_training_consent_version` in SharedPreferences. Any future training pipeline must check the signed-in account's current opt-in for each dataset build and follow the data limits and de-identification promises in the terms. This Flutter app records consent; it does not build or run a training dataset.
+
 `rudo-chat` stores chat history in Supabase, calls the configured Rudo backend, and falls back to Gemini from the Edge Function when the configured/backend fallback returns demo greeting data. Set the secret before deploying:
 
 ```powershell

@@ -14,7 +14,6 @@ import '/auth/base_auth_user_provider.dart';
 import '/main.dart';
 import '/features/profile/profile_completion_page.dart';
 import '/features/settings/dawa_mom_settings_page.dart';
-import '/features/terms/dawa_terms_page.dart';
 import '/features/auth/dawa_auth_pages.dart';
 import '/features/games/domain/dawa_health_game.dart';
 import '/features/games/presentation/dawa_games_pages.dart';
@@ -141,12 +140,6 @@ GoRouter createRouter(AppStateNotifier appStateNotifier) => GoRouter(
           path: DawaMomSettingsPage.routePath,
           requireAuth: true,
           builder: (context, params) => NavBarPage(initialPage: 'Settings'),
-        ),
-        FFRoute(
-          name: 'Terms',
-          path: '/terms',
-          requireAuth: true,
-          builder: (context, params) => const DawaTermsPage.view(),
         ),
         FFRoute(
           name: PeriodTrackerWidget.routeName,

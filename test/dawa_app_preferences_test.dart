@@ -1,5 +1,6 @@
 import 'package:dawa_mom/features/preferences/dawa_app_preferences_page.dart';
 import 'package:dawa_mom/features/preferences/dawa_user_preferences_repository.dart';
+import 'package:dawa_mom/features/terms/dawa_model_training_consent.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +57,36 @@ void main() {
         (await DawaUserPreferencesRepository(preferences: preferences).load())
             .hapticFeedbackEnabled,
         isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AI-training choice is optional, off by default, and changeable',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.light(),
+        home: DawaAppPreferencesPage(
+          repository: DawaUserPreferencesRepository(preferences: preferences),
+          modelTraining: DawaModelTrainingConsent(preferences: preferences),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final trainingSwitch =
+        find.byKey(const ValueKey('model-training-opt-in-switch'));
+    expect(trainingSwitch, findsOneWidget);
+    expect(tester.widget<SwitchListTile>(trainingSwitch).value, isFalse);
+
+    await tester.ensureVisible(trainingSwitch);
+    await tester.pumpAndSettle();
+    await tester.tap(trainingSwitch);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(trainingSwitch).value, isTrue);
+    expect(
+      preferences.getBool(DawaModelTrainingConsent.deviceOptInKey),
+      isTrue,
+    );
     expect(tester.takeException(), isNull);
   });
 }
